@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Compare an agent skill's source folder with the bytes inside a release ZIP."""
+import argparse
+from collections import deque
+from dataclasses import dataclass
+from hashlib import sha256
+from html import escape
+import os
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import stat
+import sys
+from urllib.parse import unquote, urlsplit
+from zipfile import BadZipFile, ZipFile
+
+
+MAX_FILE = 32 * 1024 * 1024
+MAX_TOTAL = 128 * 1024 * 1024
+MAX_FILES = 10000
+STATES = ("missing", "changed", "extra", "matched")
+LINK = re.compile(r"!?\[(?:\\.|[^\]\\])*\]\(\s*(?:<([^>\n]+)>|((?:\\.|[^()\s]|\([^()\s]*\))+))"
+                  r"(?:\s+[\"'][^\"'\n]*[\"'])?\s*\)")
+
+
+@dataclass(frozen=True)
+class File:
+    digest: str
+    markdown: str = ""
+
+
+def bounded_record(stream, name, size, total):
+    if size > MAX_FILE or total + size > MAX_TOTAL:
+        raise ValueError("input exceeds the 32 MiB file or 128 MiB total limit")
+    digest = sha256()
+    text = bytearray()
+    seen = 0
+    while True:
+        chunk = stream.read(65536)
+        if not chunk:
+            break
+        seen += len(chunk)
+        if seen > size:
+            raise ValueError(f"size changed while reading {name!r}")
+        digest.update(chunk)
+        if name.lower().endswith(".md"):
+            text.extend(chunk)
+    if seen != size:
+        raise ValueError(f"incomplete file {name!r}")
+    return File(digest.hexdigest(), text.decode("utf-8", errors="replace"))
+
+
+def read_source(root):
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("source must be a skill directory")
+    files, total = {}, 0
+    def on_error(error):
+        raise error
+    for directory, folders, names in os.walk(root, onerror=on_error):
+        folders[:] = sorted(n for n in folders if n != ".git")
+        for name in folders:
+            if (Path(directory) / name).is_symlink():
+                raise ValueError(f"source contains a directory symlink: {name!r}")
+        for name in sorted(names):
+            if name == ".git":
+                continue
+            path = Path(directory) / name
+            info = path.lstat()
+            rel = path.relative_to(root).as_posix()
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError(f"expected a regular source file: {rel!r}")
+            if len(files) >= MAX_FILES:
+                raise ValueError("too many source files")
+            with path.open("rb") as stream:
+                files[rel] = bounded_record(stream, rel, info.st_size, total)
+            total += info.st_size
+    if "SKILL.md" not in files:
+        raise ValueError("source directory must contain SKILL.md")
+    return files
+
+
+def clean_path(name):
+    if not name or "\\" in name or any(s in ("", ".", "..") for s in name.split("/")) or re.match(r"^[A-Za-z]:", name):
+        raise ValueError(f"unsupported archive path: {name!r}")
+    return name
+
+
+def read_archive(path, source_name, root=None):
+    with ZipFile(path) as archive:
+        entries = archive.infolist()
+        if len(entries) > MAX_FILES:
+            raise ValueError("too many ZIP entries")
+        files, seen, directories = {}, set(), set()
+        for entry in entries:
+            name = clean_path(entry.filename.removesuffix("/"))
+            if name in seen:
+                raise ValueError(f"duplicate ZIP path: {name!r}")
+            seen.add(name)
+            kind = stat.S_IFMT(entry.external_attr >> 16)
+            if kind not in (0, stat.S_IFREG, stat.S_IFDIR) or entry.flag_bits & 1:
+                raise ValueError(f"unsupported or encrypted ZIP entry: {name!r}")
+            if entry.is_dir() or kind == stat.S_IFDIR:
+                directories.add(name)
+            else:
+                files[name] = entry
+            directories.update(str(d) for d in PurePosixPath(name).parents)
+        if files.keys() & directories:
+            raise ValueError("ZIP uses the same path as a file and a directory")
+        prefix = ""
+        if root is not None:
+            prefix = clean_path(root.rstrip("/")) + "/"
+            if not any(n.startswith(prefix) for n in seen):
+                raise ValueError(f"archive root not found: {root!r}")
+        elif "SKILL.md" not in files and files:
+            top = {n.split("/")[0] for n in files}
+            if len(top) == 1:
+                folder = next(iter(top))
+                if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
+                    prefix = folder + "/"
+            if not prefix and any(n.endswith("/SKILL.md") for n in files):
+                raise ValueError("select a skill within the archive with --root FOLDER")
+        result, total = {}, 0
+        for name, entry in sorted(files.items()):
+            if name.startswith(prefix):
+                rel = name[len(prefix):]
+                with archive.open(entry) as stream:
+                    result[rel] = bounded_record(stream, rel, entry.file_size, total)
+                total += entry.file_size
+        return result, prefix or "/"
+
+
+def link_routes(files):
+    """Find a shortest chain of inline Markdown links from SKILL.md."""
+    routes = {"SKILL.md": []}
+    pending = deque(["SKILL.md"])
+    while pending:
+        name = pending.popleft()
+        fence = None
+        for number, line in enumerate(files[name].markdown.splitlines(), 1):
+            fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+            if fence_match:
+                mark, rest = fence_match.groups()
+                if fence is None:
+                    fence = mark
+                    continue
+                if mark[0] == fence[0] and len(mark) >= len(fence) and not rest.strip():
+                    fence = None
+                    continue
+            if fence:
+                continue
+            for match in LINK.finditer(line):
+                dest = match.group(1) or match.group(2)
+                try:
+                    url = urlsplit(dest)
+                except ValueError:
+                    continue
+                if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+                if target in files and target not in routes:
+                    routes[target] = routes[name] + [(name, number)]
+                    if files[target].markdown:
+                        pending.append(target)
+    return routes
+
+
+def compare(source, archive):
+    routes = link_routes(source)
+    rows = []
+    for name in sorted(source.keys() | archive.keys()):
+        a, b = source.get(name), archive.get(name)
+        if a is None:
+            state = "extra"
+        elif b is None:
+            state = "missing"
+        else:
+            state = "matched" if a.digest == b.digest else "changed"
+        rows.append((name, state, a.digest if a else "", b.digest if b else "", routes.get(name, [])))
+    return rows
+
+
+def render(rows, root):
+    body = []
+    counts = {s: sum(r[1] == s for r in rows) for s in STATES}
+    for name, state, before, after, route in sorted(rows, key=lambda r: (STATES.index(r[1]), r[0])):
+        details = "".join(f"<li>{escape(src)} · line {line}</li>" for src, line in route)
+        reference = f"<p>Linked from the instructions</p><ol>{details}<li>{escape(name)}</li></ol>" if route else ""
+        hashes = "".join(f"<dt>{label}</dt><dd>{escape(value)}</dd>" for label, value in
+                         (("Source SHA-256", before), ("Archive SHA-256", after)) if value)
+        body.append(f'<details data-state="{state}"><summary><b class="{state}">{state}</b><code>{escape(name)}</code></summary>'
+                    f'{reference}<dl>{hashes}</dl></details>')
+    buttons = "".join(f'<button type="button" data-filter="{s}" aria-pressed="false">{s.title()} <strong>{counts[s]}</strong></button>' for s in STATES)
+    template = (Path(__file__).resolve().parent / "report.html").read_text(encoding="utf-8")
+    return template.replace("<!--COUNTS-->", buttons).replace("<!--ROOT-->", escape(root)).replace("<!--FILES-->", "".join(body))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("archive", type=Path, nargs="?")
+    parser.add_argument("--root", help="compare one explicitly selected folder in a multi-skill ZIP")
+    parser.add_argument("--demo", action="store_true", help="compare the bundled example")
+    parser.add_argument("--html", type=Path, help="write an interactive standalone report")
+    parser.add_argument("--check", action="store_true", help="exit 1 for any file difference")
+    args = parser.parse_args(argv)
+    if args.demo:
+        if args.source or args.archive:
+            parser.error("use --demo by itself or supply both paths")
+        example = Path(__file__).resolve().parent / "examples"
+        args.source, args.archive = example / "field-notes", example / "incomplete.skill"
+    if not args.source or not args.archive:
+        parser.error("provide SOURCE and ARCHIVE or use --demo")
+    try:
+        source = read_source(args.source)
+        archive, root = read_archive(args.archive, args.source.name, args.root)
+        rows = compare(source, archive)
+        if args.html:
+            dest = args.html.resolve()
+            if dest == args.archive.resolve() or dest == args.source.resolve() or args.source.resolve() in dest.parents:
+                raise ValueError("write the report outside the source folder and archive")
+            args.html.write_text(render(rows, root), encoding="utf-8")
+        for state in STATES:
+            print(f"{state:8} {sum(row[1] == state for row in rows)}")
+        for name, state, _, _, route in rows:
+            if state != "matched":
+                trail = " → ".join([f"{p}:{n}" for p, n in route] + [name])
+                print(f"{state:8} {trail}")
+        return int(args.check and any(row[1] != "matched" for row in rows))
+    except (OSError, ValueError, BadZipFile, RuntimeError, EOFError) as exc:
+        print(f"skill-parcel: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,43 @@
+# skill-parcel
+
+**Did the whole skill make it into the ZIP?** Compare an agent skill’s source folder with its release archive. See which files went missing, which bytes changed, and which instructions lead to a missing file.
+
+[Open the packing slip](https://abelo9996.github.io/skill-parcel/) · [Inspect the example skill](examples/field-notes/)
+
+In the example, the main instructions made it into the archive. The handoff template they point to did not. Select **Missing** in the demo, then open `templates/handoff.md` to follow the reference back to its source line.
+
+```text
+SKILL.md:8 → references/format.md:3 → templates/handoff.md
+```
+
+## Try it
+
+With Python 3.9 or newer:
+
+```sh
+git clone https://github.com/Abelo9996/skill-parcel.git
+cd skill-parcel
+python3 skill_parcel.py --demo --html packing-slip.html
+```
+
+Open `packing-slip.html` to filter files or inspect their SHA-256 fingerprints. The example contains one missing file, one changed file, one extra file and two byte-for-byte matches. Try the complete archive to see a clean result:
+
+```sh
+python3 skill_parcel.py examples/field-notes examples/complete.skill --check
+```
+
+## Compare your own skill
+
+```sh
+python3 skill_parcel.py path/to/my-skill release.skill --html report.html --check
+```
+
+The source folder must contain `SKILL.md`. Supply a ZIP or ZIP-format `.skill` archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. Put the report outside the source directory and keep private reports local if their file names are sensitive.
+
+The comparison reads regular files, including binary assets and dotfiles. Only the source tree’s `.git` metadata is skipped. Every file participates in the comparison, including intentionally excluded files. Link breadcrumbs follow local inline Markdown links and images from `SKILL.md`; script imports, bare paths, and dynamic references are outside that check. File hashes establish byte equality. The tool reads the archive in place and runs no bundled code.
+
+Normal comparisons exit 0. With `--check`, differences exit 1. Input errors exit 2. Inputs are limited to 32 MiB per file, 128 MiB per side and 10,000 entries. Symlinks and encrypted archives are unsupported.
+
+## Reproduce and contribute
+
+Run `python3 examples/build.py` to rebuild both sample archives and `python3 -m unittest discover -s tests -v` to check the comparison. A useful issue includes a tiny skill folder, a reproducible archive, and the file status or reference chain you expected.

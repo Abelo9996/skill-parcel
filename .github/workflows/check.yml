@@ -1,0 +1,27 @@
+name: Verify the packing slip
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild the archives and compare their contents
+        run: |
+          python examples/build.py
+          python -m unittest discover -s tests -v
+          python skill_parcel.py --demo --html docs/index.html
+          python skill_parcel.py examples/field-notes examples/complete.skill --check
+          git diff --exit-code -- examples/ docs/index.html
+      - name: Open the missing file and its reference chain on desktop and mobile
+        run: |
+          pip install playwright==1.56.0
+          python tests/browser.py packing-slip.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packing-slip
+          path: packing-slip.png
