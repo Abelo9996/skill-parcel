@@ -11,6 +11,7 @@ import posixpath
 import re
 import stat
 import sys
+from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urlsplit
 from zipfile import BadZipFile, ZipFile
 
@@ -129,8 +130,34 @@ def read_archive(path, source_name, root=None):
         return result, prefix or "/"
 
 
+CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)\1(?!`)")
+
+
+def targets(line, name, files):
+    """Read inline links and exact filenames in code spans, without interpreting commands."""
+    directory = posixpath.dirname(name)
+    for match in CODE.finditer(line):
+        literal = match.group(2).strip()
+        relative = posixpath.normpath(posixpath.join(directory, literal))
+        if not literal.startswith("/") and relative in files:
+            yield relative
+        elif literal in files:
+            yield literal
+    for match in LINK.finditer(CODE.sub("", line)):
+        dest = match.group(1) or match.group(2)
+        try:
+            url = urlsplit(dest)
+        except ValueError:
+            continue
+        if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+            continue
+        relative = posixpath.normpath(posixpath.join(directory, unquote(url.path)))
+        if relative in files:
+            yield relative
+
+
 def link_routes(files):
-    """Find a shortest chain of inline Markdown links from SKILL.md."""
+    """Find a shortest chain of recognized file references from SKILL.md."""
     routes = {"SKILL.md": []}
     pending = deque(["SKILL.md"])
     while pending:
@@ -148,16 +175,8 @@ def link_routes(files):
                     continue
             if fence:
                 continue
-            for match in LINK.finditer(line):
-                dest = match.group(1) or match.group(2)
-                try:
-                    url = urlsplit(dest)
-                except ValueError:
-                    continue
-                if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
-                    continue
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
-                if target in files and target not in routes:
+            for target in targets(line, name, files):
+                if target not in routes:
                     routes[target] = routes[name] + [(name, number)]
                     if files[target].markdown:
                         pending.append(target)
@@ -187,7 +206,7 @@ def render(rows, root):
         reference = f"<p>Linked from the instructions</p><ol>{details}<li>{escape(name)}</li></ol>" if route else ""
         hashes = "".join(f"<dt>{label}</dt><dd>{escape(value)}</dd>" for label, value in
                          (("Source SHA-256", before), ("Archive SHA-256", after)) if value)
-        body.append(f'<details data-state="{state}"><summary><b class="{state}">{state}</b><code>{escape(name)}</code></summary>'
+        body.append(f'<details data-state="{state}" data-linked="{int(bool(route) or name == "SKILL.md")}"><summary><b class="{state}">{state}</b><code>{escape(name)}</code></summary>'
                     f'{reference}<dl>{hashes}</dl></details>')
     buttons = "".join(f'<button type="button" data-filter="{s}" aria-pressed="false">{s.title()} <strong>{counts[s]}</strong></button>' for s in STATES)
     template = (Path(__file__).resolve().parent / "report.html").read_text(encoding="utf-8")
@@ -201,7 +220,9 @@ def main(argv=None):
     parser.add_argument("--root", help="compare one explicitly selected folder in a multi-skill ZIP")
     parser.add_argument("--demo", action="store_true", help="compare the bundled example")
     parser.add_argument("--html", type=Path, help="write an interactive standalone report")
-    parser.add_argument("--check", action="store_true", help="exit 1 for any file difference")
+    gates = parser.add_mutually_exclusive_group()
+    gates.add_argument("--check", action="store_true", help="exit 1 for any file difference")
+    gates.add_argument("--check-linked", action="store_true", help="exit 1 for changes to SKILL.md or files reachable by a recognized reference")
     args = parser.parse_args(argv)
     if args.demo:
         if args.source or args.archive:
@@ -212,19 +233,29 @@ def main(argv=None):
         parser.error("provide SOURCE and ARCHIVE or use --demo")
     try:
         source = read_source(args.source)
-        archive, root = read_archive(args.archive, args.source.name, args.root)
+        archive, root = read_archive(args.archive, args.source.resolve().name, args.root)
         rows = compare(source, archive)
         if args.html:
             dest = args.html.resolve()
             if dest == args.archive.resolve() or dest == args.source.resolve() or args.source.resolve() in dest.parents:
                 raise ValueError("write the report outside the source folder and archive")
-            args.html.write_text(render(rows, root), encoding="utf-8")
+            with NamedTemporaryFile("w", encoding="utf-8", dir=dest.parent, delete=False) as temp:
+                pending = Path(temp.name)
+                try:
+                    temp.write(render(rows, root))
+                    temp.close()
+                    os.replace(pending, dest)
+                finally:
+                    pending.unlink(missing_ok=True)
         for state in STATES:
             print(f"{state:8} {sum(row[1] == state for row in rows)}")
         for name, state, _, _, route in rows:
             if state != "matched":
                 trail = " → ".join([f"{p}:{n}" for p, n in route] + [name])
                 print(f"{state:8} {trail}")
+        if args.check_linked:
+            return int(any(state != "matched" and (route or name == "SKILL.md")
+                           for name, state, _, _, route in rows))
         return int(args.check and any(row[1] != "matched" for row in rows))
     except (OSError, ValueError, BadZipFile, RuntimeError, EOFError) as exc:
         print(f"skill-parcel: {exc}", file=sys.stderr)

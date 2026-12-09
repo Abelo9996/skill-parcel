@@ -74,3 +74,14 @@ class ParcelTest(unittest.TestCase):
         files = {"SKILL.md": File("", "```md\n[hidden](a)\n```\n[real](<file%20name.md>)"),
                  "file name.md": File("", "[again](SKILL.md)"), "a": File("")}
         self.assertEqual(link_routes(files), {"SKILL.md": [], "file name.md": [("SKILL.md", 4)]})
+
+    def test_linked_gate_and_literal_paths(self):
+        (self.source / "SKILL.md").write_text("Use `guide.md`. Ignore `python x.py`.")
+        (self.source / "notes.txt").write_text("Internal development notes")
+        self.pack({p.name: p.read_bytes() for p in self.source.iterdir() if p.name != "notes.txt"})
+        self.assertEqual(self.cli("--check"), 1)
+        self.assertEqual(self.cli("--check-linked"), 0)
+        self.pack({"SKILL.md": (self.source / "SKILL.md").read_bytes()})
+        self.assertEqual(self.cli("--check-linked"), 1)
+        mapped = link_routes(read_source(self.source))
+        self.assertEqual(mapped["form.txt"], [("SKILL.md", 1), ("guide.md", 1)])

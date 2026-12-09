@@ -1,5 +1,22 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill archive comparison · skill-parcel</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:clamp(16px,5vw,66px);max-width:1000px;background:#f7f1e7;color:#212832;font:17px/1.55 system-ui,sans-serif}nav{display:flex;justify-content:space-between;border-bottom:2px solid #272d37;padding-bottom:14px}nav b,code,dd,summary b,.root{font-family:ui-monospace,monospace}a{color:#30409a}h1{font:700 clamp(2.45rem,8vw,5rem)/1 Georgia,serif;letter-spacing:-.05em;max-width:780px;margin:45px 0 18px}p{max-width:660px}main{margin-bottom:38px}.filters{display:flex;gap:6px;flex-wrap:wrap;margin:30px 0 15px}button{background:#fffaf2;border:1px solid #687078;color:inherit;padding:9px 12px;border-radius:5px;cursor:pointer;font:inherit}button[aria-pressed=true]{background:#293978;color:white}button strong{font-variant-numeric:tabular-nums}.root{font-size:.84rem}details{background:#fffdf8;border-bottom:1px solid #b9b3a9;padding:0 16px}details:first-of-type{border-top:3px solid #293978}summary{cursor:pointer;padding:13px 0;overflow-wrap:anywhere}summary b{display:inline-block;min-width:84px;margin-right:12px;font-size:.79rem;text-transform:uppercase}.missing{color:#a33316}.changed{color:#815b00}.extra{color:#394db4}.matched{color:#285f4d}details p{margin:0;font-weight:600}ol{padding-left:25px;font: .9rem/1.65 ui-monospace,monospace;overflow-wrap:anywhere}dt{font-size:.82rem}dd{font-size:.78rem;overflow-wrap:anywhere;margin:0 0 10px}footer{color:#535860}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #9e4b00;outline-offset:3px}[hidden]{display:none}noscript{display:block}
-</style><nav><b>skill-parcel</b><a href="https://github.com/Abelo9996/skill-parcel">GitHub ↗</a></nav><main><h1>Did the whole skill make it into the ZIP?</h1><p>Compare the source folder with the shipped archive. Open a file to see its fingerprints and the instructions that point to it.</p><div class="filters" role="group" aria-label="Filter files"><button type="button" data-filter="all" aria-pressed="true">All files</button><!--COUNTS--></div><p class="root">Archive root · <!--ROOT--></p><div id="files"><!--FILES--></div><p id="empty" role="status" hidden>No files in this group.</p></main><footer><a href="https://github.com/Abelo9996/skill-parcel#compare-your-own-skill">Compare your own skill</a></footer>
-<script>const buttons=document.querySelectorAll('[data-filter]'), rows=[...document.querySelectorAll('details')];for(const b of buttons)b.addEventListener('click',()=>{for(const t of buttons)t.setAttribute('aria-pressed',String(t===b));for(const r of rows)r.hidden=b.dataset.filter!=='all'&&r.dataset.state!==b.dataset.filter;document.getElementById('empty').hidden=rows.some(r=>!r.hidden);});</script></html>
+</style><nav><b>skill-parcel</b><a href="https://github.com/Abelo9996/skill-parcel">GitHub ↗</a></nav><main><h1>Did the whole skill make it into the ZIP?</h1><p>Compare the source folder with the shipped archive. Open a file to see its fingerprints and the instructions that point to it.</p><div class="filters" role="group" aria-label="Filter files"><button type="button" data-filter="all" aria-pressed="true">All statuses</button><!--COUNTS--></div><label><input type="checkbox" id="linked"> Only files reachable from SKILL.md</label><p class="root">Archive root · <!--ROOT--></p><div id="files"><!--FILES--></div><p id="empty" role="status" hidden>No files in this group.</p></main><footer><a href="https://github.com/Abelo9996/skill-parcel#compare-your-own-skill">Compare your own skill</a></footer>
+<script>
+const buttons = [...document.querySelectorAll('[data-filter]')];
+const rows = [...document.querySelectorAll('details')];
+const linked = document.getElementById('linked');
+let state = 'all';
+function filter() {
+  const scoped = rows.filter(r => !linked.checked || r.dataset.linked === '1');
+  for (const b of buttons) {
+    b.setAttribute('aria-pressed', String(b.dataset.filter === state));
+    const count = b.querySelector('strong');
+    if (count) count.textContent = scoped.filter(r => r.dataset.state === b.dataset.filter).length;
+  }
+  for (const r of rows) r.hidden = (linked.checked && r.dataset.linked !== '1') || (state !== 'all' && r.dataset.state !== state);
+  document.getElementById('empty').hidden = rows.some(r => !r.hidden);
+}
+for (const b of buttons) b.addEventListener('click', () => { state = b.dataset.filter; filter(); });
+linked.addEventListener('change', filter);
+</script></html>
