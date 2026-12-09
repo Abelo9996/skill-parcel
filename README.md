@@ -4,6 +4,8 @@
 
 [Open the packing slip](https://abelo9996.github.io/skill-parcel/) · [Inspect the example skill](examples/field-notes/) · [Compare a published release](examples/release-check.md)
 
+[![The packing slip traces the missing handoff template through two instruction files and gives both line numbers.](docs/preview.png)](https://abelo9996.github.io/skill-parcel/)
+
 In the example, the main instructions made it into the archive. The handoff template they point to did not. Select **Missing** in the demo, then open `templates/handoff.md` to follow the reference back to its source line.
 
 ```text
