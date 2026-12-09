@@ -198,7 +198,7 @@ def compare(source, archive):
     return rows
 
 
-def render(rows, root):
+def render(rows, root, label=""):
     body = []
     counts = {s: sum(r[1] == s for r in rows) for s in STATES}
     for name, state, before, after, route in sorted(rows, key=lambda r: (STATES.index(r[1]), r[0])):
@@ -210,6 +210,7 @@ def render(rows, root):
                     f'{reference}<dl>{hashes}</dl></details>')
     buttons = "".join(f'<button type="button" data-filter="{s}" aria-pressed="false">{s.title()} <strong>{counts[s]}</strong></button>' for s in STATES)
     template = (Path(__file__).resolve().parent / "report.html").read_text(encoding="utf-8")
+    template = template.replace("<!--LABEL-->", f"<h2>{escape(label)}</h2>" if label else "")
     return template.replace("<!--COUNTS-->", buttons).replace("<!--ROOT-->", escape(root)).replace("<!--FILES-->", "".join(body))
 
 
@@ -220,6 +221,7 @@ def main(argv=None):
     parser.add_argument("--root", help="compare one explicitly selected folder in a multi-skill ZIP")
     parser.add_argument("--demo", action="store_true", help="compare the bundled example")
     parser.add_argument("--html", type=Path, help="write an interactive standalone report")
+    parser.add_argument("--label", default="", help="give the HTML comparison a title, such as a release tag")
     gates = parser.add_mutually_exclusive_group()
     gates.add_argument("--check", action="store_true", help="exit 1 for any file difference")
     gates.add_argument("--check-linked", action="store_true", help="exit 1 for changes to SKILL.md or files reachable by a recognized reference")
@@ -242,7 +244,7 @@ def main(argv=None):
             with NamedTemporaryFile("w", encoding="utf-8", dir=dest.parent, delete=False) as temp:
                 pending = Path(temp.name)
                 try:
-                    temp.write(render(rows, root))
+                    temp.write(render(rows, root, args.label))
                     temp.close()
                     os.replace(pending, dest)
                 finally:

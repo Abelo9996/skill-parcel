@@ -1,11 +1,13 @@
 # Compare a published skill release
 
+[Explore the interactive release comparison](https://abelo9996.github.io/skill-parcel/skill-forge-v2.2.3.html)
+
 Skill Forge v2.2.3 ships a ZIP built from a source tree that also contains development files. Compare the release with its tagged source to see the difference between inspecting every file and following the instructions’ references.
 
 ```sh
 git clone --depth 1 --branch v2.2.3 https://github.com/zztimur/skill-forge.git source
 gh release download v2.2.3 --repo zztimur/skill-forge --pattern skill-forge.zip
-python3 skill_parcel.py source skill-forge.zip --html release-check.html
+python3 skill_parcel.py source skill-forge.zip --html release-check.html --label "Skill Forge v2.2.3"
 ```
 
 | Scope | Matched | Changed | Source only | Archive only |

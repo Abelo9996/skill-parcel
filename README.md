@@ -2,7 +2,7 @@
 
 **Did the whole skill make it into the ZIP?** Compare an agent skill’s source folder with its release archive. See which files went missing, which bytes changed, and which instructions lead to a missing file.
 
-[Open the packing slip](https://abelo9996.github.io/skill-parcel/) · [Inspect the example skill](examples/field-notes/) · [Compare a published release](examples/release-check.md)
+[Open the packing slip](https://abelo9996.github.io/skill-parcel/) · [Inspect the example skill](examples/field-notes/) · [Explore a published release](https://abelo9996.github.io/skill-parcel/skill-forge-v2.2.3.html)
 
 [![The packing slip traces the missing handoff template through two instruction files and gives both line numbers.](docs/preview.png)](https://abelo9996.github.io/skill-parcel/)
 
@@ -42,4 +42,4 @@ Normal comparisons exit 0. With `--check`, differences exit 1. Use `--check-link
 
 ## Reproduce and contribute
 
-Run `python3 examples/build.py` to rebuild both sample archives and `python3 -m unittest discover -s tests -v` to check the comparison. A useful issue includes a tiny skill folder, a reproducible archive, and the file status or reference chain you expected.
+Run `python3 examples/build.py` to rebuild both sample archives and `python3 -m unittest discover -s tests -v` to check the comparison. A useful issue includes a tiny skill folder, a reproducible archive, and the file status or reference chain you expected. See the [open request for a comparison from a multi-skill release](https://github.com/Abelo9996/skill-parcel/issues/1).
