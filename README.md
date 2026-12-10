@@ -12,6 +12,8 @@ In the example, the main instructions made it into the archive. The handoff temp
 SKILL.md:8 → references/format.md:3 → templates/handoff.md
 ```
 
+[Compare the release gates on two Skill Forge ZIPs](examples/release-check.md#when-the-linked-check-passes). One archive omits 26 source files and still passes the linked check. The other omits a workflow its instructions reference.
+
 ## Try it
 
 With Python 3.9 or newer:
