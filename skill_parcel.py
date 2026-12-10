@@ -264,8 +264,13 @@ def main(argv=None):
                 trail = " → ".join([f"{p}:{n}" for p, n in route] + [name])
                 print(f"{state:8} {trail}")
         if args.check_linked:
-            return int(any(state != "matched" and (route or name == "SKILL.md")
-                           for name, state, _, _, route in rows))
+            blockers = [name for name, state, _, _, route in rows
+                        if state != "matched" and (route or name == "SKILL.md")]
+            if blockers:
+                print("Linked check failed for:", file=sys.stderr)
+                for name in blockers:
+                    print(f"  {name}", file=sys.stderr)
+            return int(bool(blockers))
         return int(args.check and any(row[1] != "matched" for row in rows))
     except (OSError, ValueError, BadZipFile, RuntimeError, EOFError) as exc:
         print(f"skill-parcel: {exc}", file=sys.stderr)

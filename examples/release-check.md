@@ -15,6 +15,6 @@ python3 skill_parcel.py source skill-forge.zip --html release-check.html --label
 | Entire tree | 35 | 0 | 35 | 1 |
 | Entry point and files reachable by recognized references | 33 | 0 | 1 | 0 |
 
-Select **Only files reachable from SKILL.md**, then **Missing**. The remaining file is a GitHub workflow mentioned by the release-receipt guide. A maintainer can decide whether this release workflow belongs in the installable skill. Reference tracing covers inline Markdown links and literal filenames in code spans.
+Select **Only files reachable from SKILL.md**, then **Missing**. The remaining file is a GitHub workflow mentioned by the release-receipt guide. Run the same comparison with `--check-linked` to see the blocking path on standard error. Skill Forge’s [packager](https://github.com/zztimur/skill-forge/blob/dafa376f6bbc943358667e4a68d3020b52b7d0c8/scripts/package_skill.py) excludes `.github` from release archives. Both gates exit 1. Only `.github/workflows/capture-release-receipt.yml` blocks the linked check. Reference tracing covers inline Markdown links and literal filenames in code spans.
 
 The source commit was `dafa376f6bbc943358667e4a68d3020b52b7d0c8`. The downloaded archive matched the release asset’s SHA-256, `2b3488e73a11508e1401de19352fed8df1f7f118e9885bab5176f2b3257bf891`. [Release assets](https://github.com/zztimur/skill-forge/releases/tag/v2.2.3) · [Source reference](https://github.com/zztimur/skill-forge/blob/dafa376f6bbc943358667e4a68d3020b52b7d0c8/references/release-receipt.md#L21)
