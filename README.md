@@ -34,7 +34,7 @@ python3 skill_parcel.py examples/field-notes examples/complete.skill --check
 python3 skill_parcel.py path/to/my-skill release.skill --html report.html --check
 ```
 
-The source folder must contain `SKILL.md`. Supply a ZIP or ZIP-format `.skill` archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. Put the report outside the source directory and keep private reports local if their file names are sensitive.
+The source folder must contain `SKILL.md`. Supply a ZIP or ZIP-format `.skill` archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. [Try the Premise Workshop comparison](examples/story-skills.md) to verify one of the 24 skills in a published Story Skills bundle. Put the report outside the source directory and keep private reports local if their file names are sensitive.
 
 The comparison reads regular files, including binary assets and dotfiles. Only the source tree’s `.git` metadata is skipped. Every file participates in the comparison, including intentionally excluded files. Link breadcrumbs follow local inline Markdown links, images, and exact filenames in backticks from `SKILL.md`. Code spans resolve beside the current document first, then at the skill root. Script imports and dynamically constructed paths are outside that check. File hashes establish byte equality. The tool reads the archive in place and runs no bundled code.
 
@@ -42,4 +42,4 @@ Normal comparisons exit 0. With `--check`, differences exit 1. Use `--check-link
 
 ## Reproduce and contribute
 
-Run `python3 examples/build.py` to rebuild both sample archives and `python3 -m unittest discover -s tests -v` to check the comparison. A useful issue includes a tiny skill folder, a reproducible archive, and the file status or reference chain you expected. See the [open request for a comparison from a multi-skill release](https://github.com/Abelo9996/skill-parcel/issues/1).
+Run `python3 examples/build.py` to rebuild both sample archives and `python3 -m unittest discover -s tests -v` to check the comparison. A useful issue includes a tiny skill folder, a reproducible archive, and the file status or reference chain you expected. [Share another release comparison](examples/story-skills.md) with a source revision, archive digest and selected root.
