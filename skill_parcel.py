@@ -198,7 +198,7 @@ def compare(source, archive):
     return rows
 
 
-def render(rows, root, label=""):
+def render(rows, root, label="", *, demo=False):
     body = []
     counts = {s: sum(r[1] == s for r in rows) for s in STATES}
     for name, state, before, after, route in sorted(rows, key=lambda r: (STATES.index(r[1]), r[0])):
@@ -210,6 +210,14 @@ def render(rows, root, label=""):
                     f'{reference}<dl>{hashes}</dl></details>')
     buttons = "".join(f'<button type="button" data-filter="{s}" aria-pressed="false">{s.title()} <strong>{counts[s]}</strong></button>' for s in STATES)
     template = (Path(__file__).resolve().parent / "report.html").read_text(encoding="utf-8")
+    title = label or ("Did the whole skill make it into the ZIP?" if demo else "Skill archive comparison")
+    description = (f"{counts['matched']} matched, {counts['missing']} missing, "
+                   f"{counts['changed']} changed, {counts['extra']} extra.")
+    template = template.replace("<!--TITLE-->", escape(title)).replace("<!--DESCRIPTION-->", description)
+    demo_image = ('<meta property="og:image" content="https://abelo9996.github.io/skill-parcel/preview.png">\n'
+                  '<meta property="og:image:alt" content="The packing slip traces the missing handoff template through two instruction files and gives both line numbers.">\n'
+                  '<meta name="twitter:card" content="summary_large_image">')
+    template = template.replace("<!--PREVIEW-->", demo_image if demo else '<meta name="twitter:card" content="summary">')
     template = template.replace("<!--LABEL-->", f"<h2>{escape(label)}</h2>" if label else "")
     return template.replace("<!--COUNTS-->", buttons).replace("<!--ROOT-->", escape(root)).replace("<!--FILES-->", "".join(body))
 
@@ -244,7 +252,7 @@ def main(argv=None):
             with NamedTemporaryFile("w", encoding="utf-8", dir=dest.parent, delete=False) as temp:
                 pending = Path(temp.name)
                 try:
-                    temp.write(render(rows, root, args.label))
+                    temp.write(render(rows, root, args.label, demo=args.demo))
                     temp.close()
                     os.replace(pending, dest)
                 finally:

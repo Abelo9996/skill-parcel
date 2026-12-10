@@ -43,6 +43,29 @@ class ParcelTest(unittest.TestCase):
         self.assertIn("&lt;draft&gt;", render(rows, prefix))
         self.assertEqual(self.cli("--check"), 1)
 
+    def test_share_preview_describes_this_report(self):
+        from html.parser import HTMLParser
+
+        class Preview(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.meta = {}
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "meta" and "property" in attrs:
+                    self.meta[attrs["property"]] = attrs["content"]
+
+        rows = [("SKILL.md", "matched", "abc", "abc", [])]
+        preview = Preview()
+        preview.feed(render(rows, "notes/", 'Notes "A&B"'))
+        self.assertEqual(preview.meta["og:title"], 'Notes "A&B" · skill-parcel')
+        self.assertEqual(preview.meta["og:description"], "1 matched, 0 missing, 0 changed, 0 extra.")
+        self.assertNotIn("og:image", preview.meta)
+        demo = Preview()
+        demo.feed(render(rows, "field-notes/", demo=True))
+        self.assertTrue(demo.meta["og:image"].endswith("/preview.png"))
+
     def test_complete_and_empty_archives(self):
         self.pack({p.name: p.read_bytes() for p in self.source.iterdir()})
         self.assertEqual(self.cli("--check"), 0)
