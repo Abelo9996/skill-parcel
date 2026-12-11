@@ -4,7 +4,7 @@ import tarfile
 import tempfile
 import unittest
 
-from skill_parcel import read_archive
+from skill_unbox import read_archive
 
 
 class ReleaseTarTest(unittest.TestCase):

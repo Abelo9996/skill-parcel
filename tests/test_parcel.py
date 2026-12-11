@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from skill_parcel import File, compare, link_routes, main, read_archive, read_source, render
+from skill_unbox import File, compare, link_routes, main, read_archive, read_source, render
 
 
 class ParcelTest(unittest.TestCase):
@@ -59,7 +59,7 @@ class ParcelTest(unittest.TestCase):
         rows = [("SKILL.md", "matched", "abc", "abc", [])]
         preview = Preview()
         preview.feed(render(rows, "notes/", 'Notes "A&B"'))
-        self.assertEqual(preview.meta["og:title"], 'Notes "A&B" · skill-parcel')
+        self.assertEqual(preview.meta["og:title"], 'Notes "A&B" · skill-unbox')
         self.assertEqual(preview.meta["og:description"], "1 matched, 0 missing, 0 changed, 0 extra.")
         self.assertNotIn("og:image", preview.meta)
         demo = Preview()

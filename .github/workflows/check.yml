@@ -17,8 +17,8 @@ jobs:
         run: |
           python examples/build.py
           python -m unittest discover -s tests -v
-          python skill_parcel.py --demo --html docs/index.html
-          python skill_parcel.py examples/field-notes examples/complete.skill --check
+          python skill_unbox.py --demo --html docs/index.html
+          python skill_unbox.py examples/field-notes examples/complete.skill --check
           git diff --exit-code -- examples/ docs/index.html
       - name: Open the missing file and its reference chain on desktop and mobile
         run: |
