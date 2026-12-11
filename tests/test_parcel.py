@@ -126,7 +126,10 @@ class ParcelTest(unittest.TestCase):
         args = [str(baseline), str(release), "--root", "new/notes", "--check-linked"]
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
             self.assertEqual(main(args), 2)
-            self.assertIn("--source-root", err.getvalue())
+            self.assertIn("--source-root FOLDER. Candidate folders (2):\n  'old/notes'\n  'other'", err.getvalue())
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
+            self.assertEqual(main([str(baseline), str(release), "--source-root", "old/notes"]), 2)
+            self.assertIn("--root FOLDER. Candidate folders (2):\n  'new/notes'\n  'other'", err.getvalue())
         with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
             self.assertEqual(main(args + ["--source-root", "old/notes"]), 1)
             self.assertIn("SKILL.md:1 → guide.md", out.getvalue())

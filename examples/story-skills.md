@@ -4,6 +4,8 @@ The [Premise Workshop packing slip](https://abelo9996.github.io/skill-unbox/stor
 
 [Story Skills v0.26.0](https://github.com/danjdewhurst/story-skills/releases/tag/v0.26.0) ships 24 skill folders in one archive. This comparison covers only the `premise-workshop` folder. The other 23 skills have separate entry points.
 
+If a bundle needs an explicit folder, skill-unbox prints candidate folders. Pass the full path shown within the archive to `--root` for the release or `--source-root` for the baseline.
+
 ## Reproduce the comparison
 
 From a skill-unbox checkout, use an empty working directory for the download. Save the path to the CLI first.
