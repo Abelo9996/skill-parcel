@@ -105,6 +105,10 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
         if not prefix:
             if any(n.endswith("/SKILL.md") for n in files):
                 raise ValueError(root_selection_hint(files, root_option))
+    if root_option == "--source-root" and prefix + "SKILL.md" not in files:
+        label = prefix.rstrip("/") or "."
+        raise ValueError(f"source archive root {label!r} must contain SKILL.md. "
+                         + root_selection_hint(files, root_option))
     return prefix
 
 
@@ -310,8 +314,6 @@ def download_example(url, expected_digest, destination):
 def compare_inputs(source_path, release_path, source_root=None, release_root=None):
     if source_path.is_file() and not source_path.is_symlink():
         source, prefix = read_archive(source_path, None, source_root, root_option="--source-root")
-        if "SKILL.md" not in source:
-            raise ValueError("source archive must contain SKILL.md at the selected root")
         source_name = PurePosixPath(prefix).name
     else:
         if source_root is not None:
