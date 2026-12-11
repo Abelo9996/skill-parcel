@@ -20,7 +20,15 @@ The CLI supports Linux, macOS and Windows.
 uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox path/to/my-skill release.skill --html report.html --check-linked
 ```
 
-The source folder must contain `SKILL.md`. Supply a ZIP, ZIP-format `.skill`, or gzip-compressed tar archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. [Try the Premise Workshop comparison](examples/story-skills.md) to verify one of the 24 skills in a published Story Skills bundle. Put the report outside the source directory and keep private reports local if their file names are sensitive.
+A source folder must contain `SKILL.md`. Supply a ZIP, ZIP-format `.skill`, or gzip-compressed tar archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. [Try the Premise Workshop comparison](examples/story-skills.md) to verify one of the 24 skills in a published Story Skills bundle. Put the report outside the source directory and keep private reports local if their file names are sensitive.
+
+To compare two published releases without checking out the source, pass the older archive first:
+
+```sh
+skill-unbox previous.skill current.tar.gz --check-linked
+```
+
+Both archives may be ZIP or tar.gz. For multi-skill bundles, select the earlier folder with `--source-root` and the later one with `--root`. Missing and changed files are measured against the earlier release. [Reproduce the comparison using two Supabase archives](examples/supabase.md).
 
 The comparison reads regular files, including binary assets and dotfiles. Only the source tree’s `.git` metadata is skipped. Every file participates in the comparison, including intentionally excluded files. Link breadcrumbs follow local inline Markdown links, images, and exact filenames in backticks from `SKILL.md`. Code spans resolve beside the current document first, then at the skill root. Script imports and dynamically constructed paths are outside that check. File hashes establish byte equality. The tool reads the archive in place and runs no bundled code.
 
