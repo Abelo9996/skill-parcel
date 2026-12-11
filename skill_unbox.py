@@ -92,8 +92,9 @@ def clean_path(name):
 def archive_prefix(files, seen, source_name, root, root_option="--root"):
     prefix = ""
     if root is not None:
-        prefix = clean_path(root.rstrip("/")) + "/"
-        if not any(n.startswith(prefix) for n in seen):
+        if root != ".":
+            prefix = clean_path(root.rstrip("/")) + "/"
+        if prefix and not any(n.startswith(prefix) for n in seen):
             raise ValueError(f"archive root not found: {root!r}. "
                              + root_selection_hint(files, root_option))
     elif "SKILL.md" not in files and files:
@@ -114,6 +115,8 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
 
 def root_selection_hint(files, root_option):
     candidates = sorted(n.removesuffix("/SKILL.md") for n in files if n.endswith("/SKILL.md"))
+    if "SKILL.md" in files:
+        candidates.insert(0, ".")
     if not candidates:
         return f"Check the folder passed to {root_option}."
     shown = 30

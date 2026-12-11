@@ -137,6 +137,21 @@ class ParcelTest(unittest.TestCase):
             self.assertEqual(main([str(release), str(release), "--source-root", "new/notes",
                                    "--root", "new/notes", "--check"]), 0)
 
+    def test_explicit_archive_root_dot_uses_the_top_level_skill(self):
+        baseline = self.root / "before.zip"
+        with ZipFile(baseline, "w") as bundle:
+            bundle.writestr("SKILL.md", "top level")
+            bundle.writestr("docs/index.md", "documentation only")
+            bundle.writestr("skills/notes/SKILL.md", "nested")
+        self.pack({"SKILL.md": "top level", "docs/index.md": "documentation only",
+                   "skills/notes/SKILL.md": "nested"})
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
+            self.assertEqual(main([str(baseline), str(self.archive), "--source-root", "docs"]), 2)
+            self.assertIn("Candidate folders (2):\n  '.'\n  'skills/notes'", err.getvalue())
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(main([str(baseline), str(self.archive), "--source-root", ".",
+                                   "--root", ".", "--check"]), 0)
+
     def test_source_archive_requires_an_entry_point_and_is_preserved(self):
         baseline = self.root / "before.zip"
         with ZipFile(baseline, "w") as bundle:
