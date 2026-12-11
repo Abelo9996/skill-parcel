@@ -42,7 +42,13 @@ class ParcelTest(unittest.TestCase):
         self.assertEqual(result["guide.md"][1], "changed")
         self.assertEqual(result["<draft>.txt"][1], "extra")
         self.assertIn("&lt;draft&gt;", render(rows, prefix))
-        self.assertEqual(self.cli("--check"), 1)
+        stdout = StringIO()
+        stderr = StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            result = main([str(self.source), str(self.archive), "--check"])
+        self.assertEqual(result, 1)
+        self.assertIn("form.txt", stdout.getvalue())
+        self.assertIn("rebuild the release, and run --check again", stderr.getvalue())
 
     def test_share_preview_describes_this_report(self):
         from html.parser import HTMLParser

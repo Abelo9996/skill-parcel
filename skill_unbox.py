@@ -412,7 +412,11 @@ def main(argv=None):
                 print("Include the listed source files in the package or update their references, "
                       "rebuild the archive, and run --check-linked again.", file=sys.stderr)
             return int(bool(blockers))
-        return int(args.check and any(row[1] != "matched" for row in rows))
+        if args.check and any(row[1] != "matched" for row in rows):
+            print("Compare each listed path with the intended source, rebuild the release, "
+                  "and run --check again.", file=sys.stderr)
+            return 1
+        return 0
     except (OSError, ValueError, BadZipFile, tarfile.TarError, RuntimeError, EOFError) as exc:
         print(f"skill-unbox: {exc}", file=sys.stderr)
         return 2
