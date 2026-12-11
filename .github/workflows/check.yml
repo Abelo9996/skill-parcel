@@ -17,9 +17,9 @@ jobs:
         run: |
           python examples/build.py
           python -m unittest discover -s tests -v
-          python skill_unbox.py --demo --html docs/index.html
+          python skill_unbox.py --demo --html docs/example.html
           python skill_unbox.py examples/field-notes examples/complete.skill --check
-          git diff --exit-code -- examples/ docs/index.html
+          git diff --exit-code -- examples/ docs/example.html
       - name: Open the missing file and its reference chain on desktop and mobile
         run: |
           pip install playwright==1.56.0
