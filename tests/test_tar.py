@@ -46,3 +46,16 @@ class ReleaseTarTest(unittest.TestCase):
                 read_archive(path, None, "skills")
             files, prefix = read_archive(path, None, "skills/notes", root_option="--source-root")
             self.assertEqual((list(files), prefix), (["SKILL.md"], "skills/notes/"))
+
+
+    def test_explicit_archive_top_level_for_source_and_release(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "release.tar.gz"
+            with tarfile.open(path, "w:gz") as out:
+                info = tarfile.TarInfo("SKILL.md")
+                info.size = 4
+                out.addfile(info, io.BytesIO(b"demo"))
+            for option in ("--root", "--source-root"):
+                with self.subTest(option=option):
+                    files, prefix = read_archive(path, None, ".", root_option=option)
+                    self.assertEqual((list(files), prefix), (["SKILL.md"], "/"))
