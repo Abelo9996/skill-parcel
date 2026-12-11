@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Compare an agent skill's source folder with the bytes inside a release ZIP."""
+"""Compare an agent skill's source folder with the bytes inside a ZIP or tar.gz release."""
 import argparse
 from collections import deque
 from dataclasses import dataclass
 from hashlib import sha256
 from html import escape
+import gzip
 import os
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import stat
 import sys
-from tempfile import NamedTemporaryFile
+import tarfile
+from tempfile import NamedTemporaryFile, TemporaryFile, TemporaryDirectory
 from urllib.parse import unquote, urlsplit
+from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
 
@@ -86,7 +89,73 @@ def clean_path(name):
     return name
 
 
+def archive_prefix(files, seen, source_name, root):
+    prefix = ""
+    if root is not None:
+        prefix = clean_path(root.rstrip("/")) + "/"
+        if not any(n.startswith(prefix) for n in seen):
+            raise ValueError(f"archive root not found: {root!r}")
+    elif "SKILL.md" not in files and files:
+        top = {n.split("/")[0] for n in files}
+        if len(top) == 1:
+            folder = next(iter(top))
+            if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
+                prefix = folder + "/"
+        if not prefix and any(n.endswith("/SKILL.md") for n in files):
+            raise ValueError("select a skill within the archive with --root FOLDER")
+    return prefix
+
+
+def read_tar_gz(path, source_name, root):
+    # Bound the uncompressed container, including metadata and padding.
+    limit = MAX_TOTAL + 16 * 1024 * 1024
+    with TemporaryFile() as raw:
+        with gzip.open(path, "rb") as compressed:
+            while True:
+                block = compressed.read(65536)
+                if not block:
+                    break
+                if raw.tell() + len(block) > limit:
+                    raise ValueError("uncompressed tar exceeds the container limit")
+                raw.write(block)
+        raw.seek(0)
+        with tarfile.open(fileobj=raw, mode="r:") as archive:
+            files, seen, dirs = {}, set(), set()
+            selected = clean_path(root.rstrip("/")) + "/" if root is not None else ""
+            for index, member in enumerate(archive):
+                if index >= MAX_FILES:
+                    raise ValueError("too many tar entries")
+                path_name = member.name.removeprefix("./").rstrip("/")
+                if path_name in ("", ".") and member.isdir():
+                    continue
+                name = clean_path(path_name)
+                if name in seen:
+                    raise ValueError(f"duplicate tar path: {name!r}")
+                seen.add(name)
+                dirs.update(str(p) for p in PurePosixPath(name).parents)
+                if member.isdir():
+                    dirs.add(name)
+                elif member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and not member.sparse:
+                    files[name] = member
+                elif name.startswith(selected):
+                    raise ValueError(f"unsupported tar entry: {name!r}")
+            if files.keys() & dirs:
+                raise ValueError("tar uses the same path as a file and a directory")
+            prefix = archive_prefix(files, seen, source_name, root)
+            result, total = {}, 0
+            for name, member in files.items():
+                if name.startswith(prefix):
+                    relative = name[len(prefix):]
+                    with archive.extractfile(member) as stream:
+                        result[relative] = bounded_record(stream, relative, member.size, total)
+                    total += member.size
+            return result, prefix or "/"
+
+
 def read_archive(path, source_name, root=None):
+    with path.open("rb") as stream:
+        if stream.read(2) == b"\x1f\x8b":
+            return read_tar_gz(path, source_name, root)
     with ZipFile(path) as archive:
         entries = archive.infolist()
         if len(entries) > MAX_FILES:
@@ -107,19 +176,7 @@ def read_archive(path, source_name, root=None):
             directories.update(str(d) for d in PurePosixPath(name).parents)
         if files.keys() & directories:
             raise ValueError("ZIP uses the same path as a file and a directory")
-        prefix = ""
-        if root is not None:
-            prefix = clean_path(root.rstrip("/")) + "/"
-            if not any(n.startswith(prefix) for n in seen):
-                raise ValueError(f"archive root not found: {root!r}")
-        elif "SKILL.md" not in files and files:
-            top = {n.split("/")[0] for n in files}
-            if len(top) == 1:
-                folder = next(iter(top))
-                if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
-                    prefix = folder + "/"
-            if not prefix and any(n.endswith("/SKILL.md") for n in files):
-                raise ValueError("select a skill within the archive with --root FOLDER")
+        prefix = archive_prefix(files, seen, source_name, root)
         result, total = {}, 0
         for name, entry in sorted(files.items()):
             if name.startswith(prefix):
@@ -222,12 +279,47 @@ def render(rows, root, label="", *, demo=False):
     return template.replace("<!--COUNTS-->", buttons).replace("<!--ROOT-->", escape(root)).replace("<!--FILES-->", "".join(body))
 
 
+SUPABASE_REVISION = "544bfc56c89afe2b87b20017a59b2c6e9502a1fb"
+SUPABASE_SKILL = "supabase-postgres-best-practices"
+SUPABASE_RELEASE = "https://github.com/supabase/agent-skills/releases/download/v0.1.9/"
+
+
+def download_example(url, expected_digest, destination):
+    request = Request(url, headers={"User-Agent": "skill-parcel release example"})
+    with urlopen(request, timeout=25) as response:
+        data = response.read(4 * 1024 * 1024 + 1)
+    if len(data) > 4 * 1024 * 1024 or sha256(data).hexdigest() != expected_digest:
+        raise ValueError(f"download did not match the recorded release bytes: {url}")
+    destination.write_bytes(data)
+
+
+def supabase_example():
+    with TemporaryDirectory() as folder:
+        source_path, release_path = Path(folder) / "source.tar.gz", Path(folder) / "release.tar.gz"
+        download_example(f"https://codeload.github.com/supabase/agent-skills/tar.gz/{SUPABASE_REVISION}",
+                         "aa2aff26eddf7df67d9d94edb253a933ac9ad91b130ee8e9be60fe4736f371d9", source_path)
+        download_example(SUPABASE_RELEASE + SUPABASE_SKILL + ".tar.gz",
+                         "b7fc538bc4319134b295f2e8c01f9b1ccca7e63e4666f11b81de8b7f944cf187", release_path)
+        root = f"agent-skills-{SUPABASE_REVISION}/skills/{SUPABASE_SKILL}"
+        source, _ = read_archive(source_path, SUPABASE_SKILL, root)
+        archive, prefix = read_archive(release_path, SUPABASE_SKILL)
+        return source, archive, prefix
+
+
 def main(argv=None):
+    # Windows pipes can use a legacy code page. Preserve unrepresentable paths
+    # as escapes instead of failing while printing an otherwise valid report.
+    if argv is None:
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("archive", type=Path, nargs="?")
     parser.add_argument("--root", help="compare one explicitly selected folder in a multi-skill ZIP")
-    parser.add_argument("--demo", action="store_true", help="compare the bundled example")
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--supabase", action="store_true", help="download and verify the pinned Supabase Postgres skill release")
+    samples.add_argument("--demo", action="store_true", help="compare the bundled example")
     parser.add_argument("--html", type=Path, help="write an interactive standalone report")
     parser.add_argument("--label", default="", help="give the HTML comparison a title, such as a release tag")
     gates = parser.add_mutually_exclusive_group()
@@ -239,15 +331,21 @@ def main(argv=None):
             parser.error("use --demo by itself or supply both paths")
         example = Path(__file__).resolve().parent / "examples"
         args.source, args.archive = example / "field-notes", example / "incomplete.skill"
-    if not args.source or not args.archive:
-        parser.error("provide SOURCE and ARCHIVE or use --demo")
+    if args.supabase and (args.source or args.archive or args.root):
+        parser.error("--supabase selects its own source, release and root")
+    if not args.supabase and (not args.source or not args.archive):
+        parser.error("provide SOURCE and ARCHIVE or choose an example")
     try:
-        source = read_source(args.source)
-        archive, root = read_archive(args.archive, args.source.resolve().name, args.root)
+        if args.supabase:
+            source, archive, root = supabase_example()
+            args.label = args.label or "Supabase Postgres Best Practices · v0.1.9"
+        else:
+            source = read_source(args.source)
+            archive, root = read_archive(args.archive, args.source.resolve().name, args.root)
         rows = compare(source, archive)
         if args.html:
             dest = args.html.resolve()
-            if dest == args.archive.resolve() or dest == args.source.resolve() or args.source.resolve() in dest.parents:
+            if args.source and (dest == args.archive.resolve() or dest == args.source.resolve() or args.source.resolve() in dest.parents):
                 raise ValueError("write the report outside the source folder and archive")
             with NamedTemporaryFile("w", encoding="utf-8", dir=dest.parent, delete=False) as temp:
                 pending = Path(temp.name)
@@ -270,9 +368,11 @@ def main(argv=None):
                 print("Linked check failed for:", file=sys.stderr)
                 for name in blockers:
                     print(f"  {name}", file=sys.stderr)
+                print("Include the listed source files in the package or update their references, "
+                      "rebuild the archive, and run --check-linked again.", file=sys.stderr)
             return int(bool(blockers))
         return int(args.check and any(row[1] != "matched" for row in rows))
-    except (OSError, ValueError, BadZipFile, RuntimeError, EOFError) as exc:
+    except (OSError, ValueError, BadZipFile, tarfile.TarError, RuntimeError, EOFError) as exc:
         print(f"skill-parcel: {exc}", file=sys.stderr)
         return 2
 

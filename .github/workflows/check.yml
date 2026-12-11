@@ -1,5 +1,8 @@
 name: Verify the packing slip
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -24,4 +27,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: packing-slip
-          path: packing-slip.png
+          path: |
+            packing-slip.png
+            supabase-preview.png
