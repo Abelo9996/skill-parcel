@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skill-parcel"
+version = "0.1.0"
+description = "Compare an agent skill source tree with its release archive and block missing referenced files"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Abelo9996/skill-parcel"
+
+[project.scripts]
+skill-parcel = "skill_parcel:main"
+
+[tool.hatch.build.targets.sdist]
+include = ["/skill_parcel.py", "/report.html", "/examples/field-notes", "/examples/incomplete.skill", "/tests", "/README.md", "/pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"skill_parcel.py" = "skill_parcel/__init__.py"
+"report.html" = "skill_parcel/report.html"
+"examples/field-notes" = "skill_parcel/examples/field-notes"
+"examples/incomplete.skill" = "skill_parcel/examples/incomplete.skill"
