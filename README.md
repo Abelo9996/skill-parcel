@@ -2,7 +2,12 @@
 
 Agent skill diff for release authors. Compare ZIP and tar.gz files with their source or a prior release. Inspect 36 matching files from Supabase.
 
-[![The Supabase release filtered to SKILL.md, with the matching source and archive SHA-256 fingerprints visible.](docs/supabase-preview.png)](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
+<a href="https://abelo9996.github.io/skill-unbox/supabase-postgres.html">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/supabase-preview.png">
+  <img src="docs/walkthrough.gif" alt="Filter the Supabase release and compare matching SHA-256 fingerprints" width="880">
+</picture>
+</a>
 
 ```sh
 uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox --supabase --check
