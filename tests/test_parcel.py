@@ -99,6 +99,13 @@ class ParcelTest(unittest.TestCase):
                  "file name.md": File("", "[again](SKILL.md)"), "a": File("")}
         self.assertEqual(link_routes(files), {"SKILL.md": [], "file name.md": [("SKILL.md", 4)]})
 
+    def test_linked_gate_recognizes_escaped_punctuation_in_markdown(self):
+        (self.source / "SKILL.md").write_text(r"[steps](setup\(macOS\).md)")
+        (self.source / "setup(macOS).md").write_text("Setup")
+        self.pack({p.name: p.read_bytes() for p in self.source.iterdir() if p.name != "setup(macOS).md"})
+        self.assertEqual(self.cli("--check-linked"), 1)
+        self.assertEqual(link_routes(read_source(self.source))["setup(macOS).md"], [("SKILL.md", 1)])
+
     def test_linked_gate_and_literal_paths(self):
         (self.source / "SKILL.md").write_text("Use `guide.md`. Ignore `python x.py`.")
         (self.source / "notes.txt").write_text("Internal development notes")

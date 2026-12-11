@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import stat
+import string
 import sys
 import tarfile
 from tempfile import NamedTemporaryFile, TemporaryFile, TemporaryDirectory
@@ -214,6 +215,7 @@ def read_archive(path, source_name, root=None, *, root_option="--root"):
 
 
 CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)\1(?!`)")
+MARKDOWN_ESCAPE = re.compile(r"\\([" + re.escape(string.punctuation) + "])")
 
 
 def targets(line, name, files):
@@ -227,7 +229,7 @@ def targets(line, name, files):
         elif literal in files:
             yield literal
     for match in LINK.finditer(CODE.sub("", line)):
-        dest = match.group(1) or match.group(2)
+        dest = MARKDOWN_ESCAPE.sub(r"\1", match.group(1) or match.group(2))
         try:
             url = urlsplit(dest)
         except ValueError:
