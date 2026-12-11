@@ -64,8 +64,12 @@ with sync_playwright() as pw:
     expect(row.locator("dd").first).to_be_visible()
     assert len(set(row.locator("dd").all_text_contents())) == 1
     if len(sys.argv) == 2:
-        page.get_by_role("checkbox").check()
-        page.locator("main").screenshot(path=str(Path(sys.argv[1]).parent / "supabase-preview.png"))
+        # Frame the counts and an actual digest pair without filtering out the other files.
+        top = page.locator("main").bounding_box()
+        bottom = row.bounding_box()
+        page.screenshot(path=str(Path(sys.argv[1]).parent / "supabase-preview.png"),
+                        clip={"x": top["x"], "y": top["y"], "width": top["width"],
+                              "height": bottom["y"] + bottom["height"] - top["y"]})
     page.set_viewport_size({"width": 320, "height": 720})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     browser.close()
