@@ -1,15 +1,15 @@
 # Check one skill inside a bundle
 
-The [Premise Workshop packing slip](https://abelo9996.github.io/skill-parcel/story-skills-premise.html) shows five matches. Its entry point and four reference files match the tagged source byte for byte. Select **Matched**, then open a file to compare its two SHA-256 fingerprints.
+The [Premise Workshop packing slip](https://abelo9996.github.io/skill-unbox/story-skills-premise.html) shows five matches. Its entry point and four reference files match the tagged source byte for byte. Select **Matched**, then open a file to compare its two SHA-256 fingerprints.
 
 [Story Skills v0.26.0](https://github.com/danjdewhurst/story-skills/releases/tag/v0.26.0) ships 24 skill folders in one archive. This comparison covers only the `premise-workshop` folder. The other 23 skills have separate entry points.
 
 ## Reproduce the comparison
 
-From a skill-parcel checkout, use an empty working directory for the download. Save the path to the CLI first.
+From a skill-unbox checkout, use an empty working directory for the download. Save the path to the CLI first.
 
 ```sh
-parcel="$PWD/skill_parcel.py"
+parcel="$PWD/skill_unbox.py"
 work=$(mktemp -d)
 cd "$work" || exit 1
 git clone --depth 1 --branch v0.26.0 https://github.com/danjdewhurst/story-skills.git source

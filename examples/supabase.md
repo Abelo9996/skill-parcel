@@ -1,8 +1,8 @@
 # Verify the Supabase Postgres skill
 
-On December 11, 2026, all 36 regular files in the Supabase Postgres Best Practices v0.1.9 release asset matched the corresponding source files byte for byte. The comparison found zero missing, changed or extra files. A separate Hermes installer report describes dropping supporting files during direct-URL installation. The published tarball examined here contains its references. [Report](https://abelo9996.github.io/skill-parcel/supabase-postgres.html) · [Installer issue](https://github.com/NousResearch/hermes-agent/issues/35125)
+On December 11, 2026, all 36 regular files in the Supabase Postgres Best Practices v0.1.9 release asset matched the corresponding source files byte for byte. The comparison found zero missing, changed or extra files. A separate Hermes installer report describes dropping supporting files during direct-URL installation. The published tarball examined here contains its references. [Report](https://abelo9996.github.io/skill-unbox/supabase-postgres.html) · [Installer issue](https://github.com/NousResearch/hermes-agent/issues/35125)
 
-Run `skill-parcel --supabase --check --html supabase.html` after installation. The command verifies both downloads, reads only the selected skill in the source archive and compares every file against the separately published asset. A clean result exits 0.
+Run `skill-unbox --supabase --check --html supabase.html` after installation. The command verifies both downloads, reads only the selected skill in the source archive and compares every file against the separately published asset. A clean result exits 0.
 
 | Input | Pinned identity |
 | --- | --- |

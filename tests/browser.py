@@ -7,7 +7,9 @@ from playwright.sync_api import sync_playwright, expect
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
     page = browser.new_page(viewport={"width": 1000, "height": 780}, device_scale_factor=1)
-    page.goto((Path("docs/index.html").resolve()).as_uri())
+    page.goto(Path("docs/index.html").resolve().as_uri())
+    page.wait_for_url("**/supabase-postgres.html")
+    page.goto((Path("docs/example.html").resolve()).as_uri())
     missing = page.get_by_role("button", name="Missing 1")
     missing.click()
     expect(page.locator("details:visible")).to_have_count(1)

@@ -1,23 +1,23 @@
-# Agent skill archive checker
+# skill-unbox
 
-Release archive checker for agent skill authors. Compare SKILL.md and its files across 2 archive formats, ZIP and tar.gz, with Python. No API keys.
+Agent skill diff for release authors. See which files shipped, changed, or went missing in a ZIP or tar.gz. Try it on 36 files from Supabase. Runs locally.
 
-[![Supabase’s Postgres skill release, with all 36 tagged source files matched byte for byte.](docs/supabase-preview.png)](https://abelo9996.github.io/skill-parcel/supabase-postgres.html)
+[![Supabase’s Postgres skill release, with all 36 tagged source files matched byte for byte.](docs/supabase-preview.png)](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
 
 ```sh
-uvx --from git+https://github.com/Abelo9996/skill-parcel skill-parcel --supabase --check
+uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox --supabase --check
 ```
 
 All 36 files in Supabase’s v0.1.9 Postgres skill matched their tagged source. [Reproduce the result](examples/supabase.md).
 
-The command uses uv and Git to install the CLI, then downloads two pinned public archives. Your own files are compared locally. The [interactive report](https://abelo9996.github.io/skill-parcel/supabase-postgres.html) opens without installation.
+The command uses uv and Git to install the CLI, then downloads two pinned public archives. Your own files are compared locally. The [interactive report](https://abelo9996.github.io/skill-unbox/supabase-postgres.html) opens without installation.
 
 The CLI supports Linux, macOS and Windows.
 
 ## Compare your own skill
 
 ```sh
-uvx --from git+https://github.com/Abelo9996/skill-parcel skill-parcel path/to/my-skill release.skill --html report.html --check-linked
+uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox path/to/my-skill release.skill --html report.html --check-linked
 ```
 
 The source folder must contain `SKILL.md`. Supply a ZIP, ZIP-format `.skill`, or gzip-compressed tar archive. A single enclosing skill folder is recognized automatically. For a bundle containing several skills, select one with `--root skills/my-skill`. [Try the Premise Workshop comparison](examples/story-skills.md) to verify one of the 24 skills in a published Story Skills bundle. Put the report outside the source directory and keep private reports local if their file names are sensitive.

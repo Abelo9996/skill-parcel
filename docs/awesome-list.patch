@@ -2,5 +2,5 @@
 +++ b/README.md
 @@ -120,2 +120,3 @@
  - [SkillCheck](https://github.com/agentigy/skillcheck) - Tool: Scanner for common risks in skill packages.
-+- [Agent skill archive checker](https://github.com/Abelo9996/skill-parcel) - Tool: Compare a shipped skill archive with its tagged source and gate missing referenced files.
++- [skill-unbox](https://github.com/Abelo9996/skill-unbox) - Tool: Compare a shipped skill archive with its tagged source and gate missing referenced files.
  - [OpenSkills](https://github.com/numman-ali/openskills) - Tool: Universal loader for integrating skills with many agents.

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "skill-parcel"
+name = "skill-unbox"
 version = "0.1.0"
 description = "Compare an agent skill source tree with its release archive and block missing referenced files"
 readme = "README.md"
@@ -11,19 +11,21 @@ requires-python = ">=3.9"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/Abelo9996/skill-parcel"
+Repository = "https://github.com/Abelo9996/skill-unbox"
 
 [project.scripts]
-skill-parcel = "skill_parcel:main"
+skill-unbox = "skill_unbox:main"
+skill-parcel = "skill_unbox:main"
 
 [tool.hatch.build.targets.sdist]
-include = ["/skill_parcel.py", "/report.html", "/examples/field-notes", "/examples/incomplete.skill", "/tests", "/README.md", "/pyproject.toml"]
+include = ["/skill_parcel.py", "/skill_unbox.py", "/report.html", "/examples/field-notes", "/examples/incomplete.skill", "/tests", "/README.md", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 bypass-selection = true
 
 [tool.hatch.build.targets.wheel.force-include]
-"skill_parcel.py" = "skill_parcel/__init__.py"
-"report.html" = "skill_parcel/report.html"
-"examples/field-notes" = "skill_parcel/examples/field-notes"
-"examples/incomplete.skill" = "skill_parcel/examples/incomplete.skill"
+"skill_parcel.py" = "skill_parcel.py"
+"skill_unbox.py" = "skill_unbox/__init__.py"
+"report.html" = "skill_unbox/report.html"
+"examples/field-notes" = "skill_unbox/examples/field-notes"
+"examples/incomplete.skill" = "skill_unbox/examples/incomplete.skill"

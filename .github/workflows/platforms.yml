@@ -21,7 +21,10 @@ jobs:
       - run: python -m pip install .
       - name: Run the installed command outside the source tree
         working-directory: ${{ runner.temp }}
-        run: skill-parcel --demo --html packing-slip.html
+        run: |
+          skill-unbox --demo --html packing-slip.html
+          skill-parcel --demo --html legacy-slip.html
+          python -c "from pathlib import Path; assert Path('packing-slip.html').read_bytes() == Path('legacy-slip.html').read_bytes()"
   container:
     runs-on: ubuntu-latest
     container: python:3.11-bookworm
@@ -30,5 +33,5 @@ jobs:
       - run: python -m pip install uv
       - name: Install the checkout and verify the published Supabase archive
         run: |
-          uvx --from "$GITHUB_WORKSPACE" skill-parcel --supabase --check --html /tmp/supabase.html
+          uvx --from "$GITHUB_WORKSPACE" skill-unbox --supabase --check --html /tmp/supabase.html
           cmp /tmp/supabase.html docs/supabase-postgres.html

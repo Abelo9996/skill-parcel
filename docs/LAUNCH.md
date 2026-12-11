@@ -4,7 +4,7 @@
 
 **Show HN: Check what actually shipped in an agent skill archive**
 
-I built this for people publishing skills with reference files. It checks what arrived in the archive against tagged source and can block a release when a referenced file differs. It reads the files without running the skill, so it cannot tell you how an agent will behave. Try the Supabase release comparison in your browser. [Open the comparison](https://abelo9996.github.io/skill-parcel/supabase-postgres.html)
+I built this for people publishing skills with reference files. It checks what arrived in the archive against tagged source and can block a release when a referenced file differs. It reads the files without running the skill, so it cannot tell you how an agent will behave. Try the Supabase release comparison in your browser. [Open the comparison](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
 
 ## Finding
 
