@@ -25,3 +25,19 @@ class ReleaseTarTest(unittest.TestCase):
                 out.addfile(info)
             with self.assertRaisesRegex(ValueError, "unsupported tar entry"):
                 read_archive(path, "demo")
+
+    def test_mistyped_nested_root_lists_choices_for_that_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "baseline.tar.gz"
+            with tarfile.open(path, "w:gz") as out:
+                for name in ("skills/notes", "skills/search"):
+                    info = tarfile.TarInfo(f"{name}/SKILL.md")
+                    info.size = 4
+                    out.addfile(info, io.BytesIO(b"demo"))
+            with self.assertRaisesRegex(
+                ValueError, r"(?s)archive root not found: 'skills/note'.*--source-root FOLDER"
+                r".*'skills/notes'.*'skills/search'"
+            ):
+                read_archive(path, None, "skills/note", root_option="--source-root")
+            files, prefix = read_archive(path, None, "skills/notes", root_option="--source-root")
+            self.assertEqual((list(files), prefix), (["SKILL.md"], "skills/notes/"))

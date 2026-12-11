@@ -94,7 +94,8 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
     if root is not None:
         prefix = clean_path(root.rstrip("/")) + "/"
         if not any(n.startswith(prefix) for n in seen):
-            raise ValueError(f"archive root not found: {root!r}")
+            raise ValueError(f"archive root not found: {root!r}. "
+                             + root_selection_hint(files, root_option))
     elif "SKILL.md" not in files and files:
         top = {n.split("/")[0] for n in files}
         if len(top) == 1:
@@ -102,15 +103,21 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
             if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
                 prefix = folder + "/"
         if not prefix:
-            candidates = sorted(n.removesuffix("/SKILL.md") for n in files if n.endswith("/SKILL.md"))
-            if candidates:
-                shown = 30
-                listing = "\n".join(f"  {candidate!r}" for candidate in candidates[:shown])
-                if len(candidates) > shown:
-                    listing += f"\n  … {len(candidates) - shown} more"
-                raise ValueError(f"select a skill within the archive with {root_option} FOLDER. "
-                                 f"Candidate folders ({len(candidates)}):\n{listing}")
+            if any(n.endswith("/SKILL.md") for n in files):
+                raise ValueError(root_selection_hint(files, root_option))
     return prefix
+
+
+def root_selection_hint(files, root_option):
+    candidates = sorted(n.removesuffix("/SKILL.md") for n in files if n.endswith("/SKILL.md"))
+    if not candidates:
+        return f"Check the folder passed to {root_option}."
+    shown = 30
+    listing = "\n".join(f"  {candidate!r}" for candidate in candidates[:shown])
+    if len(candidates) > shown:
+        listing += f"\n  … {len(candidates) - shown} more"
+    return (f"select a skill within the archive with {root_option} FOLDER. "
+            f"Candidate folders ({len(candidates)}):\n{listing}")
 
 
 def read_tar_gz(path, source_name, root, root_option="--root"):
