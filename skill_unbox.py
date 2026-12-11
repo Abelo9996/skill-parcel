@@ -345,6 +345,11 @@ def supabase_example():
         return compare_inputs(source_path, release_path, source_root=root)
 
 
+def terminal_path(path):
+    # Keep a filename on one comparison row even if it contains control characters.
+    return path if path.isprintable() else repr(path)
+
+
 def main(argv=None):
     # Windows pipes can use a legacy code page. Preserve unrepresentable paths
     # as escapes instead of failing while printing an otherwise valid report.
@@ -400,7 +405,9 @@ def main(argv=None):
             print(f"{state:8} {sum(row[1] == state for row in rows)}")
         for name, state, _, _, route in rows:
             if state != "matched":
-                trail = " → ".join([f"{p}:{n}" for p, n in route] + [name])
+                trail = " → ".join(
+                    [f"{terminal_path(p)}:{n}" for p, n in route] + [terminal_path(name)]
+                )
                 print(f"{state:8} {trail}")
         if args.check_linked:
             blockers = [name for name, state, _, _, route in rows
@@ -408,7 +415,7 @@ def main(argv=None):
             if blockers:
                 print("Linked check failed for:", file=sys.stderr)
                 for name in blockers:
-                    print(f"  {name}", file=sys.stderr)
+                    print(f"  {terminal_path(name)}", file=sys.stderr)
                 print("Include the listed source files in the package or update their references, "
                       "rebuild the archive, and run --check-linked again.", file=sys.stderr)
             return int(bool(blockers))

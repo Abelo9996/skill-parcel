@@ -182,3 +182,13 @@ class ParcelTest(unittest.TestCase):
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             self.assertEqual(main([str(baseline), str(self.archive), "--html", str(baseline)]), 2)
         self.assertEqual(before, baseline.read_bytes())
+
+
+    def test_boundaries_in_archive_filenames_stay_on_one_terminal_row(self):
+        self.pack({"unexpected\nmatched 99.txt": "text"})
+        stdout = StringIO()
+        with redirect_stdout(stdout), redirect_stderr(StringIO()):
+            result = main([str(self.source), str(self.archive), "--check"])
+        self.assertEqual(result, 1)
+        self.assertIn(r"unexpected\nmatched 99.txt", stdout.getvalue())
+        self.assertNotIn("\nmatched 99.txt", stdout.getvalue())
