@@ -61,6 +61,11 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 1000, "height": 820})
     page.goto(Path("docs/supabase-postgres.html").resolve().as_uri())
     page.get_by_role("button", name="Matched 36").click()
+    search = page.get_by_label("Find a file")
+    search.fill("SKILL.md")
+    expect(page.locator("details:visible")).to_have_count(1)
+    search.fill("")
+    expect(page.locator("details:visible")).to_have_count(36)
     row = page.locator("details").filter(has=page.get_by_text("SKILL.md", exact=True)).first
     row.locator("summary").press("Enter")
     expect(row.locator("dd").first).to_be_visible()

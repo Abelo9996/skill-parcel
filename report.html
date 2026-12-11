@@ -4,23 +4,43 @@
 <!--PREVIEW-->
 
 <style>
-*{box-sizing:border-box}body{margin:0 auto;padding:clamp(16px,5vw,66px);max-width:1000px;background:#f7f1e7;color:#212832;font:17px/1.55 system-ui,sans-serif}nav{display:flex;justify-content:space-between;border-bottom:2px solid #272d37;padding-bottom:14px}nav b,code,dd,summary b,.root{font-family:ui-monospace,monospace}a{color:#30409a}h1{font:700 clamp(2.45rem,8vw,5rem)/1 Georgia,serif;letter-spacing:-.05em;max-width:780px;margin:45px 0 18px}p{max-width:660px}main{margin-bottom:38px}.filters{display:flex;gap:6px;flex-wrap:wrap;margin:30px 0 15px}button{background:#fffaf2;border:1px solid #687078;color:inherit;padding:9px 12px;border-radius:5px;cursor:pointer;font:inherit}button[aria-pressed=true]{background:#293978;color:white}button strong{font-variant-numeric:tabular-nums}.root{font-size:.84rem}details{background:#fffdf8;border-bottom:1px solid #b9b3a9;padding:0 16px}details:first-of-type{border-top:3px solid #293978}summary{cursor:pointer;padding:13px 0;overflow-wrap:anywhere}summary b{display:inline-block;min-width:84px;margin-right:12px;font-size:.79rem;text-transform:uppercase}.missing{color:#a33316}.changed{color:#815b00}.extra{color:#394db4}.matched{color:#285f4d}details p{margin:0;font-weight:600}ol{padding-left:25px;font: .9rem/1.65 ui-monospace,monospace;overflow-wrap:anywhere}dt{font-size:.82rem}dd{font-size:.78rem;overflow-wrap:anywhere;margin:0 0 10px}footer{color:#535860}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #9e4b00;outline-offset:3px}[hidden]{display:none}noscript{display:block}
-</style><nav><b>skill-unbox</b><a href="https://github.com/Abelo9996/skill-unbox">GitHub ↗</a></nav><main><h1>Skill archive comparison</h1><!--LABEL--><p>Compare the baseline files with the shipped archive. Open a file to see its fingerprints and the instructions that point to it.</p><div class="filters" role="group" aria-label="Filter files"><button type="button" data-filter="all" aria-pressed="true">All statuses</button><!--COUNTS--></div><label><input type="checkbox" id="linked"> Only files reachable from SKILL.md</label><p class="root">Archive root · <!--ROOT--></p><div id="files"><!--FILES--></div><p id="empty" role="status" hidden>No files in this group.</p></main><footer><a href="https://github.com/Abelo9996/skill-unbox#compare-your-own-skill">Compare your own skill</a></footer>
+:root{--ink:#182034;--dim:#4c586d;--line:#cbd2de;--blue:#294bbb;--paper:#fff;--soft:#f2f5fa;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1020px;padding:clamp(16px,4vw,48px)}nav{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px}
+nav b,code,dd,.root,summary b{font-family:ui-monospace,monospace}nav b{color:var(--blue)}nav b:before{content:"";display:inline-block;width:13px;height:13px;border:2px solid currentColor;margin-right:9px;transform:rotate(-8deg);box-shadow:3px 3px 0 -1px var(--soft),3px 3px 0 0 currentColor}
+a{color:var(--blue);text-underline-offset:.2em}h1{font:650 clamp(2rem,5vw,3.8rem)/1.05 system-ui,sans-serif;letter-spacing:-.052em;margin:32px 0 8px}h2{font:600 clamp(1.15rem,2.5vw,1.5rem)/1.2 system-ui,sans-serif;color:var(--blue);margin:10px 0}
+main>p{max-width:66ch;color:var(--dim)}.filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:22px 0 13px}
+button{min-height:44px;font:570 .92rem system-ui;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:7px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}button strong{font-variant-numeric:tabular-nums;margin-left:.2em}
+.file-search{display:inline-flex;flex-direction:column;font-weight:650;font-size:.85rem;gap:3px;margin-right:18px}
+.file-search input{background:white;color:var(--ink);border:1px solid #838ea0;border-radius:7px;min-height:44px;width:min(24rem,100%);font:1rem system-ui;padding:8px 12px}
+label{cursor:pointer}input[type=checkbox]{accent-color:var(--blue)}.root{font-size:.8rem;overflow-wrap:anywhere}.filters+label{min-width:min(270px,100%)}
+#files{border:1px solid var(--line);border-radius:10px;overflow:hidden}details{background:var(--paper);padding:0 16px;border-bottom:1px solid var(--line)}details:last-child{border-bottom:0}details[open]{background:#f7f9ff}
+summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere;min-height:44px}summary b{display:inline-block;min-width:74px;margin-right:10px;font-size:.73rem;text-align:center;background:var(--soft);border-radius:4px;padding:2px 5px}summary code{font-size:.91rem}
+.missing{color:#912c25;background:#ffe8e4}.changed{color:#775000;background:#fff1cf}.extra{color:#2947ac;background:#e8edff}.matched{color:#155947;background:#e1f3eb}details p{margin:0;font-weight:650}ol{overflow-wrap:anywhere;font:.88rem/1.65 ui-monospace,monospace}
+dl{margin:0 0 15px}dt{font-weight:650;color:var(--dim);font-size:.81rem}dd{margin:2px 0 10px;font-size:.82rem;overflow-wrap:anywhere}
+footer{margin:28px 0;color:var(--dim)}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}[hidden]{display:none}
+@media(max-width:560px){.file-search{display:flex;margin:0 0 10px}.file-search input{width:100%}summary b{min-width:61px}details{padding:0 10px}}
+</style><nav><b>skill-unbox</b><a href="https://github.com/Abelo9996/skill-unbox">GitHub ↗</a></nav><main><h1>Skill archive comparison</h1><!--LABEL--><p>Compare the baseline files with the shipped archive. Open a file to see its fingerprints and the instructions that point to it.</p><div class="filters" role="group" aria-label="Filter files"><button type="button" data-filter="all" aria-pressed="true">All statuses</button><!--COUNTS--></div><label class="file-search">Find a file<input id="file-query" type="search" placeholder="Filter by filename"></label><label><input type="checkbox" id="linked"> Only files reachable from SKILL.md</label><p class="root">Archive root · <!--ROOT--></p><div id="files"><!--FILES--></div><p id="empty" role="status" hidden>No files in this group.</p></main><footer><a href="https://github.com/Abelo9996/skill-unbox#compare-your-own-skill">Compare your own skill</a></footer>
 <script>
 const buttons = [...document.querySelectorAll('[data-filter]')];
 const rows = [...document.querySelectorAll('details')];
 const linked = document.getElementById('linked');
+const search = document.getElementById('file-query');
 let state = 'all';
 function filter() {
-  const scoped = rows.filter(r => !linked.checked || r.dataset.linked === '1');
+  const term = search.value.trim().toLowerCase();
+  const scoped = rows.filter(r => (!linked.checked || r.dataset.linked === '1') &&
+    r.querySelector('summary code').textContent.toLowerCase().includes(term));
+  const visible = new Set(scoped);
   for (const b of buttons) {
     b.setAttribute('aria-pressed', String(b.dataset.filter === state));
     const count = b.querySelector('strong');
     if (count) count.textContent = scoped.filter(r => r.dataset.state === b.dataset.filter).length;
   }
-  for (const r of rows) r.hidden = (linked.checked && r.dataset.linked !== '1') || (state !== 'all' && r.dataset.state !== state);
+  for (const r of rows) r.hidden = !visible.has(r) || (state !== 'all' && r.dataset.state !== state);
   document.getElementById('empty').hidden = rows.some(r => !r.hidden);
 }
 for (const b of buttons) b.addEventListener('click', () => { state = b.dataset.filter; filter(); });
 linked.addEventListener('change', filter);
+search.addEventListener('input', filter);
 </script></html>

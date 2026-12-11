@@ -1,0 +1,17 @@
+name: "Report a release comparison discrepancy"
+description: "Include the source revision, archive digest, selected skill root and one unexpected file status."
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Input and steps
+      description: "Include the source revision, archive digest, selected skill root and one unexpected file status."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+      description: Include the project version or commit you used.
+    validations:
+      required: true

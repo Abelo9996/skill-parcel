@@ -1,8 +1,8 @@
 # skill-unbox
 
-Agent skill diff for release authors. See which files shipped, changed, or went missing in a ZIP or tar.gz. Try it on 36 files from Supabase. Runs locally.
+Agent skill diff for release authors. Compare ZIP and tar.gz files with their source or a prior release. Inspect 36 matching files from Supabase.
 
-[![Supabase’s Postgres skill release, with all 36 tagged source files matched byte for byte.](docs/supabase-preview.png)](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
+[![The Supabase release filtered to SKILL.md, with the matching source and archive SHA-256 fingerprints visible.](docs/supabase-preview.png)](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
 
 ```sh
 uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox --supabase --check
@@ -10,7 +10,7 @@ uvx --from git+https://github.com/Abelo9996/skill-unbox skill-unbox --supabase -
 
 All 36 files in Supabase’s v0.1.9 Postgres skill matched their tagged source. [Reproduce the result](examples/supabase.md).
 
-The command uses uv and Git to install the CLI, then downloads two pinned public archives. Your own files are compared locally. The [interactive report](https://abelo9996.github.io/skill-unbox/supabase-postgres.html) opens without installation.
+[Watch the walkthrough](https://abelo9996.github.io/skill-unbox/watch.html) · [Explore the interactive report](https://abelo9996.github.io/skill-unbox/supabase-postgres.html)
 
 The CLI supports Linux, macOS and Windows.
 
@@ -30,11 +30,9 @@ skill-unbox previous.skill current.tar.gz --check-linked
 
 Both archives may be ZIP or tar.gz. For multi-skill bundles, select the earlier folder with `--source-root` and the later one with `--root`. Missing and changed files are measured against the earlier release. [Reproduce the comparison using two Supabase archives](examples/supabase.md).
 
-The comparison reads regular files, including binary assets and dotfiles. Only the source tree’s `.git` metadata is skipped. Every file participates in the comparison, including intentionally excluded files. Link breadcrumbs follow local inline Markdown links, images, and exact filenames in backticks from `SKILL.md`. Code spans resolve beside the current document first, then at the skill root. Script imports and dynamically constructed paths are outside that check. File hashes establish byte equality. The tool reads the archive in place and runs no bundled code.
-
 ## Limits
 
-Normal comparisons exit 0. With `--check`, differences exit 1. Use `--check-linked` to gate only on `SKILL.md` and files reached through these references. This lets packaging exclude unrelated development files. Input errors exit 2. Inputs are limited to 32 MiB per file, 128 MiB per side and 10,000 entries. A tar container can occupy up to 144 MiB uncompressed including headers and padding. Symlinks and encrypted archives are unsupported.
+File hashes establish byte equality. The tool reads regular files and follows supported Markdown references. It never runs the skill. [Exit codes, reference rules and archive limits](docs/reading-results.md).
 
 ## Reproduce and contribute
 
