@@ -141,10 +141,13 @@ class ParcelTest(unittest.TestCase):
         baseline = self.root / "before.zip"
         with ZipFile(baseline, "w") as bundle:
             bundle.writestr("notes.txt", "notes only")
+            bundle.writestr("docs/index.md", "documentation only")
+            bundle.writestr("skills/notes/SKILL.md", "ok")
         self.pack({"SKILL.md": "ok"})
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
-            self.assertEqual(main([str(baseline), str(self.archive)]), 2)
-            self.assertIn("SKILL.md", err.getvalue())
+            self.assertEqual(main([str(baseline), str(self.archive), "--source-root", "docs"]), 2)
+            self.assertIn("source archive root 'docs' must contain SKILL.md", err.getvalue())
+            self.assertIn("--source-root FOLDER. Candidate folders (1):\n  'skills/notes'", err.getvalue())
         with ZipFile(baseline, "w") as bundle:
             bundle.writestr("SKILL.md", "ok")
         before = baseline.read_bytes()
