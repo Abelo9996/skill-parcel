@@ -10,4 +10,10 @@ Run `skill-unbox --supabase --check --html supabase.html` after installation. Th
 | Source tar.gz SHA-256 | `aa2aff26eddf7df67d9d94edb253a933ac9ad91b130ee8e9be60fe4736f371d9` |
 | [Published tar.gz](https://github.com/supabase/agent-skills/releases/tag/v0.1.9) SHA-256 | `b7fc538bc4319134b295f2e8c01f9b1ccca7e63e4666f11b81de8b7f944cf187` |
 
-An independent check can clone the pinned Git revision and pass its skill directory and the original release asset as the two positional arguments. GitHub can regenerate source archives. A changed digest stops the built-in example for review. The measurement covers package contents only. Agent behavior and installer behavior require separate tests.
+To compare the two downloads yourself, save the [source archive](https://codeload.github.com/supabase/agent-skills/tar.gz/544bfc56c89afe2b87b20017a59b2c6e9502a1fb) as `source.tar.gz` and the [published release asset](https://github.com/supabase/agent-skills/releases/download/v0.1.9/supabase-postgres-best-practices.tar.gz) as `release.tar.gz`. Check the digests above, then run:
+
+```sh
+skill-unbox source.tar.gz release.tar.gz --source-root agent-skills-544bfc56c89afe2b87b20017a59b2c6e9502a1fb/skills/supabase-postgres-best-practices --check
+```
+
+GitHub can regenerate source archives. A changed digest stops the built-in example for review. The measurement covers package contents. Agent behavior and installer behavior require separate tests.

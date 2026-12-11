@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare an agent skill's source folder with the bytes inside a ZIP or tar.gz release."""
+"""Compare an agent skill directory or previous release with the files in a ZIP or tar.gz archive."""
 import argparse
 from collections import deque
 from dataclasses import dataclass
@@ -89,7 +89,7 @@ def clean_path(name):
     return name
 
 
-def archive_prefix(files, seen, source_name, root):
+def archive_prefix(files, seen, source_name, root, root_option="--root"):
     prefix = ""
     if root is not None:
         prefix = clean_path(root.rstrip("/")) + "/"
@@ -102,11 +102,11 @@ def archive_prefix(files, seen, source_name, root):
             if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
                 prefix = folder + "/"
         if not prefix and any(n.endswith("/SKILL.md") for n in files):
-            raise ValueError("select a skill within the archive with --root FOLDER")
+            raise ValueError(f"select a skill within the archive with {root_option} FOLDER")
     return prefix
 
 
-def read_tar_gz(path, source_name, root):
+def read_tar_gz(path, source_name, root, root_option="--root"):
     # Bound the uncompressed container, including metadata and padding.
     limit = MAX_TOTAL + 16 * 1024 * 1024
     with TemporaryFile() as raw:
@@ -141,7 +141,7 @@ def read_tar_gz(path, source_name, root):
                     raise ValueError(f"unsupported tar entry: {name!r}")
             if files.keys() & dirs:
                 raise ValueError("tar uses the same path as a file and a directory")
-            prefix = archive_prefix(files, seen, source_name, root)
+            prefix = archive_prefix(files, seen, source_name, root, root_option)
             result, total = {}, 0
             for name, member in files.items():
                 if name.startswith(prefix):
@@ -152,10 +152,10 @@ def read_tar_gz(path, source_name, root):
             return result, prefix or "/"
 
 
-def read_archive(path, source_name, root=None):
+def read_archive(path, source_name, root=None, *, root_option="--root"):
     with path.open("rb") as stream:
         if stream.read(2) == b"\x1f\x8b":
-            return read_tar_gz(path, source_name, root)
+            return read_tar_gz(path, source_name, root, root_option)
     with ZipFile(path) as archive:
         entries = archive.infolist()
         if len(entries) > MAX_FILES:
@@ -176,7 +176,7 @@ def read_archive(path, source_name, root=None):
             directories.update(str(d) for d in PurePosixPath(name).parents)
         if files.keys() & directories:
             raise ValueError("ZIP uses the same path as a file and a directory")
-        prefix = archive_prefix(files, seen, source_name, root)
+        prefix = archive_prefix(files, seen, source_name, root, root_option)
         result, total = {}, 0
         for name, entry in sorted(files.items()):
             if name.startswith(prefix):
@@ -293,6 +293,21 @@ def download_example(url, expected_digest, destination):
     destination.write_bytes(data)
 
 
+def compare_inputs(source_path, release_path, source_root=None, release_root=None):
+    if source_path.is_file() and not source_path.is_symlink():
+        source, prefix = read_archive(source_path, None, source_root, root_option="--source-root")
+        if "SKILL.md" not in source:
+            raise ValueError("source archive must contain SKILL.md at the selected root")
+        source_name = PurePosixPath(prefix).name
+    else:
+        if source_root is not None:
+            raise ValueError("--source-root requires a source archive")
+        source = read_source(source_path)
+        source_name = source_path.resolve().name
+    release, prefix = read_archive(release_path, source_name, release_root)
+    return source, release, prefix
+
+
 def supabase_example():
     with TemporaryDirectory() as folder:
         source_path, release_path = Path(folder) / "source.tar.gz", Path(folder) / "release.tar.gz"
@@ -301,9 +316,7 @@ def supabase_example():
         download_example(SUPABASE_RELEASE + SUPABASE_SKILL + ".tar.gz",
                          "b7fc538bc4319134b295f2e8c01f9b1ccca7e63e4666f11b81de8b7f944cf187", release_path)
         root = f"agent-skills-{SUPABASE_REVISION}/skills/{SUPABASE_SKILL}"
-        source, _ = read_archive(source_path, SUPABASE_SKILL, root)
-        archive, prefix = read_archive(release_path, SUPABASE_SKILL)
-        return source, archive, prefix
+        return compare_inputs(source_path, release_path, source_root=root)
 
 
 def main(argv=None):
@@ -314,9 +327,10 @@ def main(argv=None):
             if hasattr(stream, "reconfigure"):
                 stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("source", type=Path, nargs="?", help="skill directory or baseline release archive")
     parser.add_argument("archive", type=Path, nargs="?")
-    parser.add_argument("--root", help="compare one explicitly selected folder in a multi-skill ZIP")
+    parser.add_argument("--root", help="select the skill folder in the release archive")
+    parser.add_argument("--source-root", help="select the skill folder in the baseline archive")
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--supabase", action="store_true", help="download and verify the pinned Supabase Postgres skill release")
     samples.add_argument("--demo", action="store_true", help="compare the bundled example")
@@ -326,6 +340,8 @@ def main(argv=None):
     gates.add_argument("--check", action="store_true", help="exit 1 for any file difference")
     gates.add_argument("--check-linked", action="store_true", help="exit 1 for changes to SKILL.md or files reachable by a recognized reference")
     args = parser.parse_args(argv)
+    if args.source_root is not None and (args.demo or args.supabase):
+        parser.error("--source-root is for a user-supplied archive")
     if args.demo:
         if args.source or args.archive:
             parser.error("use --demo by itself or supply both paths")
@@ -340,8 +356,7 @@ def main(argv=None):
             source, archive, root = supabase_example()
             args.label = args.label or "Supabase Postgres Best Practices · v0.1.9"
         else:
-            source = read_source(args.source)
-            archive, root = read_archive(args.archive, args.source.resolve().name, args.root)
+            source, archive, root = compare_inputs(args.source, args.archive, args.source_root, args.root)
         rows = compare(source, archive)
         if args.html:
             dest = args.html.resolve()

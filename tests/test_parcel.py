@@ -1,7 +1,8 @@
 from contextlib import redirect_stdout, redirect_stderr
-from io import StringIO
+from io import BytesIO, StringIO
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -108,3 +109,42 @@ class ParcelTest(unittest.TestCase):
         self.assertEqual(self.cli("--check-linked"), 1)
         mapped = link_routes(read_source(self.source))
         self.assertEqual(mapped["form.txt"], [("SKILL.md", 1), ("guide.md", 1)])
+
+    def test_release_pair_uses_baseline_links_and_independent_roots(self):
+        baseline = self.root / "before.skill"
+        with ZipFile(baseline, "w") as bundle:
+            bundle.writestr("old/notes/SKILL.md", "[guide](guide.md)")
+            bundle.writestr("old/notes/guide.md", "old copy")
+            bundle.writestr("other/SKILL.md", "unrelated")
+        release = self.root / "after.tar.gz"
+        with tarfile.open(release, "w:gz") as bundle:
+            for name in ("new/notes/SKILL.md", "other/SKILL.md"):
+                content = b"[guide](guide.md)"
+                info = tarfile.TarInfo(name)
+                info.size = len(content)
+                bundle.addfile(info, BytesIO(content))
+        args = [str(baseline), str(release), "--root", "new/notes", "--check-linked"]
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
+            self.assertEqual(main(args), 2)
+            self.assertIn("--source-root", err.getvalue())
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+            self.assertEqual(main(args + ["--source-root", "old/notes"]), 1)
+            self.assertIn("SKILL.md:1 → guide.md", out.getvalue())
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(main([str(release), str(release), "--source-root", "new/notes",
+                                   "--root", "new/notes", "--check"]), 0)
+
+    def test_source_archive_requires_an_entry_point_and_is_preserved(self):
+        baseline = self.root / "before.zip"
+        with ZipFile(baseline, "w") as bundle:
+            bundle.writestr("notes.txt", "notes only")
+        self.pack({"SKILL.md": "ok"})
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
+            self.assertEqual(main([str(baseline), str(self.archive)]), 2)
+            self.assertIn("SKILL.md", err.getvalue())
+        with ZipFile(baseline, "w") as bundle:
+            bundle.writestr("SKILL.md", "ok")
+        before = baseline.read_bytes()
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(main([str(baseline), str(self.archive), "--html", str(baseline)]), 2)
+        self.assertEqual(before, baseline.read_bytes())
