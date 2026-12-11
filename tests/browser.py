@@ -56,4 +56,16 @@ with sync_playwright() as pw:
     expect(page.locator("details:visible")).to_have_count(0)
     expect(page.get_by_role("status")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1000, "height": 820})
+    page.goto(Path("docs/supabase-postgres.html").resolve().as_uri())
+    page.get_by_role("button", name="Matched 36").click()
+    row = page.locator("details").filter(has=page.get_by_text("SKILL.md", exact=True)).first
+    row.locator("summary").press("Enter")
+    expect(row.locator("dd").first).to_be_visible()
+    assert len(set(row.locator("dd").all_text_contents())) == 1
+    if len(sys.argv) == 2:
+        page.get_by_role("checkbox").check()
+        page.locator("main").screenshot(path=str(Path(sys.argv[1]).parent / "supabase-preview.png"))
+    page.set_viewport_size({"width": 320, "height": 720})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     browser.close()

@@ -307,6 +307,12 @@ def supabase_example():
 
 
 def main(argv=None):
+    # Windows pipes can use a legacy code page. Preserve unrepresentable paths
+    # as escapes instead of failing while printing an otherwise valid report.
+    if argv is None:
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("archive", type=Path, nargs="?")
