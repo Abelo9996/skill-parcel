@@ -101,8 +101,15 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
             folder = next(iter(top))
             if all("/" in n for n in files) and (folder + "/SKILL.md" in files or folder == source_name):
                 prefix = folder + "/"
-        if not prefix and any(n.endswith("/SKILL.md") for n in files):
-            raise ValueError(f"select a skill within the archive with {root_option} FOLDER")
+        if not prefix:
+            candidates = sorted(n.removesuffix("/SKILL.md") for n in files if n.endswith("/SKILL.md"))
+            if candidates:
+                shown = 30
+                listing = "\n".join(f"  {candidate!r}" for candidate in candidates[:shown])
+                if len(candidates) > shown:
+                    listing += f"\n  … {len(candidates) - shown} more"
+                raise ValueError(f"select a skill within the archive with {root_option} FOLDER. "
+                                 f"Candidate folders ({len(candidates)}):\n{listing}")
     return prefix
 
 
