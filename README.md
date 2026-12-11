@@ -12,7 +12,7 @@ All 36 files in Supabase’s v0.1.9 Postgres skill matched their tagged source. 
 
 The command uses uv and Git to install the CLI, then downloads two pinned public archives. Your own files are compared locally. The [interactive report](https://abelo9996.github.io/skill-parcel/supabase-postgres.html) opens without installation.
 
-Supported platforms: Linux, macOS and Windows.
+The CLI supports Linux, macOS and Windows.
 
 ## Compare your own skill
 

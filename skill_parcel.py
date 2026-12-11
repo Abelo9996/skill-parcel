@@ -122,8 +122,8 @@ def read_tar_gz(path, source_name, root):
         with tarfile.open(fileobj=raw, mode="r:") as archive:
             files, seen, dirs = {}, set(), set()
             selected = clean_path(root.rstrip("/")) + "/" if root is not None else ""
-            for member in archive:
-                if len(seen) >= MAX_FILES:
+            for index, member in enumerate(archive):
+                if index >= MAX_FILES:
                     raise ValueError("too many tar entries")
                 path_name = member.name.removeprefix("./").rstrip("/")
                 if path_name in ("", ".") and member.isdir():
