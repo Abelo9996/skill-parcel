@@ -97,6 +97,11 @@ def archive_prefix(files, seen, source_name, root, root_option="--root"):
         if prefix and not any(n.startswith(prefix) for n in seen):
             raise ValueError(f"archive root not found: {root!r}. "
                              + root_selection_hint(files, root_option))
+        if root_option == "--root" and prefix + "SKILL.md" not in files and any(
+            name.startswith(prefix) and name.endswith("/SKILL.md") for name in files
+        ):
+            raise ValueError(f"release root {root!r} contains nested skill folders. "
+                             + root_selection_hint(files, root_option))
     elif "SKILL.md" not in files and files:
         top = {n.split("/")[0] for n in files}
         if len(top) == 1:

@@ -39,5 +39,10 @@ class ReleaseTarTest(unittest.TestCase):
                 r".*'skills/notes'.*'skills/search'"
             ):
                 read_archive(path, None, "skills/note", root_option="--source-root")
+            with self.assertRaisesRegex(
+                ValueError, r"(?s)release root 'skills' contains nested skill folders.*--root"
+                r".*'skills/notes'.*'skills/search'"
+            ):
+                read_archive(path, None, "skills")
             files, prefix = read_archive(path, None, "skills/notes", root_option="--source-root")
             self.assertEqual((list(files), prefix), (["SKILL.md"], "skills/notes/"))
